@@ -1,0 +1,85 @@
+site_name: RunesHela
+site_description: A compile-time CLI framework for .NET. One declaration, every artifact.
+site_url: https://karlmoriaty.github.io/RunesHela/
+repo_url: https://github.com/karlmoriaty/RunesHela
+repo_name: karlmoriaty/RunesHela
+edit_uri: edit/main/docs/
+copyright: Apache-2.0
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Quickstart: quickstart.md
+      - Commands and binding: guide/commands-and-binding.md
+      - Configuration: guide/configuration.md
+      - Artifacts: guide/artifacts.md
+      - MCP and agents: guide/mcp-and-agents.md
+      - Performance and Native AOT: guide/performance-and-aot.md
+      - Architecture: guide/architecture.md
+  - Reference:
+      - Error codes: errors.md
+      - Migration: migration.md
+      - Release process: release.md
+  - Design:
+      - Research and opportunity: 00-research-and-opportunity.md
+      - Product requirements: 01-product-requirements.md
+      - Technical design: 02-technical-design.md
+      - Implementation plan: 03-implementation-plan.md
+      - Acceptance checklist: 04-acceptance-checklist.md
+      - Architecture decisions: 05-architecture-decisions.md
+      - Decision log: 06-decisions.md
+  - Benchmarks:
+      - M0 feasibility: benchmarks/M0-benchmark-report.md
+      - M2 binding and MVP: benchmarks/M2-benchmark-report.md
+      - M3 performance and gates: benchmarks/M3-benchmark-report.md
+      - M4 agent contract: benchmarks/M4-benchmark-report.md
+      - M5 artifacts: benchmarks/M5-benchmark-report.md
+      - M6 configuration: benchmarks/M6-benchmark-report.md
+      - M7 MCP: benchmarks/M7-benchmark-report.md
+      - M8 release: benchmarks/M8-benchmark-report.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/karlmoriaty/RunesHela

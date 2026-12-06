@@ -1,0 +1,99 @@
+# Commands and binding
+
+Everything here is declared on a plain class; the generator turns it into a parser, binder,
+router, help text, and the rest of the artifacts.
+
+## Attributes
+
+| Attribute | Target | Purpose |
+|---|---|---|
+| `[Command("name")]` | class | Registers the class as a command; nested command classes become subcommands |
+| `[Option]` | property | Declares an option, including short name, ENV variable, config key, and description |
+| `[Argument(order)]` | property | Declares a positional argument |
+| `[Required]`, `[Range]`, `[Regex]`, `[Length]` | property | Validation executed inside generated code |
+| `[Secret]` | property | Redacts the value in every output path |
+| `[assembly: RunesHelaConfigFile]` | assembly | Opts into implicit `appsettings.json` discovery |
+
+`[Command]` also accepts `Description`, `Aliases`, `IsHidden`, `IsDestructive`, `IsIdempotent`,
+and `Filters`.
+
+## Naming rules
+
+| Object | Default rule | Example | Override |
+|---|---|---|---|
+| Command name | Type name minus `Command`, kebab-case | `DeployCommand` → `deploy` | `[Command("deploy")]` |
+| Nested path | Parent name + space + child name | `remote add` | `[Command("remote add")]` |
+| Option name | Property name, kebab-case | `TimeoutSeconds` → `--timeout-seconds` | `[Option("timeout")]` |
+| Short name | None (avoids collisions) | — | `[Option(Short = 't')]` |
+| Position | `[Argument(order)]` | — | explicit order |
+| Value name | Type name, upper case | `int` → `<INT>` | `ValueName` |
+
+Option names are case-insensitive with an exact lowercase match preferred; command names are
+case-sensitive, so routing stays deterministic.
+
+## Accepted syntax
+
+- `--opt=value`, `--opt value`
+- `-o value`, `-o=value`
+- Boolean flags, plus generated `--no-flag`
+- `--` terminator
+- Repeated options and comma-separated arrays
+- Negative positional numbers
+
+## Supported types
+
+Primitives, enums, `Guid`, `DateTime(Offset)`, `TimeSpan`, `Uri`, `FileInfo`, `DirectoryInfo`,
+arrays, nullable values, and `IParsable<T>`.
+
+## Binding precedence
+
+```text
+CLI > environment variable > JSON configuration > property initializer
+```
+
+Environment variables come from `[Option(Env = "...")]` or the `APP_COMMAND_OPTION`
+convention; booleans accept `1/0`, `true/false`, `yes/no`, `on/off`.
+
+## Validation and secrets
+
+- `[Required]`, `[Range]`, `[Regex]`, and `[Length]` are emitted into generated code, so
+  validation costs no reflection.
+- Failures surface as `RHL_USAGE_VALIDATION_FAILED` with exit code `2`.
+- `[Secret]` values are redacted in help, errors, JSON envelopes, and configuration errors.
+
+## Handlers
+
+Any of these shapes work:
+
+```csharp
+public void Run();
+public int Run();
+public Task RunAsync();
+public ValueTask<int> RunAsync();
+```
+
+Throw for unexpected failures: the framework maps them to exit code `1` with
+`RHL_INTERNAL_UNEXPECTED`.
+
+## Filters
+
+`[Command(Filters = ...)]` declares filters that run in declaration order around the handler and
+receive a `CommandContext`. Filters must be non-generic, non-abstract classes implementing
+`RunesHela.IRunesHelaFilter` with an accessible parameterless constructor (`RHL037`–`RHL039`).
+
+## Destructive commands
+
+Set `IsDestructive = true` to require confirmation. When interactive input is unavailable and
+`--yes` is missing, the command fails immediately with `RHL_USAGE_CONFIRMATION_REQUIRED` and
+never hangs. A destructive command without a confirmation option also raises diagnostic `RHL008`.
+
+## Reserved names
+
+`describe`, `schema`, `mcp`, `completion`, `docs`, `man`, and `__complete` are reserved and
+protected by diagnostic `RHL025`.
+
+## Related
+
+- [Configuration](configuration.md)
+- [Artifacts](artifacts.md)
+- [Error codes](../errors.md)

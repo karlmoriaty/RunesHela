@@ -76,7 +76,7 @@ Signing note: NuGet.org applies repository signing at publish time; author signi
 
 `System.Text.Json`, introduced by M6/M7, has been removed from the runtime:
 
-- New built-in `JsonParser`/`JsonWriter` ([Json.cs](../../src/RunesHela/Json.cs)), supporting objects/arrays/scalars, escaping, trailing commas, a depth limit, and line/column errors.
+- New built-in `JsonParser`/`JsonWriter` ([Json.cs](https://github.com/karlmoriaty/RunesHela/blob/main/src/RunesHela/Json.cs)), supporting objects/arrays/scalars, escaping, trailing commas, a depth limit, and line/column errors.
 - Configuration (M6) and the MCP server (M7) now use the built-in implementation; the runtime no longer references `System.Text.Json`.
 - 11 new JSON unit tests (escaping, nesting, trailing commas, invalid input, round-trip).
 
