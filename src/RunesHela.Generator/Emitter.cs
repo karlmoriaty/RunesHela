@@ -76,7 +76,7 @@ internal static class Emitter
         AppendArtifactHelpers(builder, allNodes);
         AppendMcpHelper(builder);
         AppendWriteHelpers(builder, allNodes);
-        AppendAwaitHelpers(builder);
+        AppendAwaitHelpers(builder, allNodes);
 
         builder.AppendLine("}");
         builder.AppendLine();
@@ -482,9 +482,14 @@ internal static class Emitter
         builder.AppendLine("        }");
         builder.AppendLine();
 
+        if (IsAsyncReturn(model.ReturnKind))
+        {
+            builder.AppendLine("        var verbose = global::RunesHela.RunesHelaOutputOptions.WantsVerbose(args);");
+        }
+
         if (model.Filters.Count == 0)
         {
-            AppendHandlerCall(builder, model, model.IsStatic ? model.TypeFullName : "command", "        ");
+            AppendHandlerCall(builder, model, model.IsStatic ? model.TypeFullName : "command", "        ", "json", "verbose", "cancellationToken");
         }
         else
         {
@@ -511,7 +516,10 @@ internal static class Emitter
                 expression = "filter" + i + ".InvokeAsync(" + input + ", ctx" + (i + 1) + " => " + expression + ")";
             }
 
-            builder.Append("        return ").Append(expression).AppendLine(";");
+            builder.Append("        return ").Append(IsAsyncReturn(model.ReturnKind)
+                    ? "GuardAsync(" + expression + ", json, verbose, cancellationToken)"
+                    : expression)
+                .AppendLine(";");
 
             builder.AppendLine("    }");
             builder.AppendLine();
@@ -533,7 +541,10 @@ internal static class Emitter
         StringBuilder builder,
         CommandModel model,
         string receiver,
-        string indent)
+        string indent,
+        string? json = null,
+        string? verbose = null,
+        string? cancellationToken = null)
     {
         var call = receiver + "." + model.HandlerName + "()";
 
@@ -549,25 +560,59 @@ internal static class Emitter
                 break;
 
             case HandlerReturnKind.Task:
-                builder.Append(indent).Append("return AwaitTaskAsync(").Append(call).AppendLine(");");
+                AppendAsyncReturn(builder, indent, "AwaitTaskAsync(" + call + ")", json, verbose, cancellationToken);
                 break;
 
             case HandlerReturnKind.TaskOfInt:
-                builder.Append(indent).Append("return new ValueTask<int>(").Append(call).AppendLine(");");
+                AppendAsyncReturn(builder, indent, "new ValueTask<int>(" + call + ")", json, verbose, cancellationToken);
                 break;
 
             case HandlerReturnKind.ValueTask:
-                builder.Append(indent).Append("return AwaitValueTaskAsync(").Append(call).AppendLine(");");
+                AppendAsyncReturn(builder, indent, "AwaitValueTaskAsync(" + call + ")", json, verbose, cancellationToken);
                 break;
 
             case HandlerReturnKind.ValueTaskOfInt:
-                builder.Append(indent).Append("return ").Append(call).AppendLine(";");
+                AppendAsyncReturn(builder, indent, call, json, verbose, cancellationToken);
                 break;
 
             default:
                 builder.Append(indent).AppendLine("return new ValueTask<int>(global::RunesHela.RunesHelaExitCode.Failure);");
                 break;
         }
+    }
+
+    private static bool IsAsyncReturn(HandlerReturnKind kind)
+    {
+        return kind is HandlerReturnKind.Task
+            or HandlerReturnKind.TaskOfInt
+            or HandlerReturnKind.ValueTask
+            or HandlerReturnKind.ValueTaskOfInt;
+    }
+
+    private static void AppendAsyncReturn(
+        StringBuilder builder,
+        string indent,
+        string expression,
+        string? json,
+        string? verbose,
+        string? cancellationToken)
+    {
+        if (json is null || verbose is null || cancellationToken is null)
+        {
+            builder.Append(indent).Append("return ").Append(expression).AppendLine(";");
+            return;
+        }
+
+        builder.Append(indent)
+            .Append("return GuardAsync(")
+            .Append(expression)
+            .Append(", ")
+            .Append(json)
+            .Append(", ")
+            .Append(verbose)
+            .Append(", ")
+            .Append(cancellationToken)
+            .AppendLine(");");
     }
 
     private static void AppendArtifactHelpers(StringBuilder builder, IReadOnlyList<CommandNode> nodes)
@@ -693,7 +738,7 @@ internal static class Emitter
         }
     }
 
-    private static void AppendAwaitHelpers(StringBuilder builder)
+    private static void AppendAwaitHelpers(StringBuilder builder, IReadOnlyList<CommandNode> nodes)
     {
         builder.AppendLine("    private static async ValueTask<int> AwaitTaskAsync(Task task)");
         builder.AppendLine("    {");
@@ -705,6 +750,50 @@ internal static class Emitter
         builder.AppendLine("    {");
         builder.AppendLine("        await task.ConfigureAwait(false);");
         builder.AppendLine("        return 0;");
+        builder.AppendLine("    }");
+
+        var needsGuard = false;
+
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i].Model.HandlerName is not null && IsAsyncReturn(nodes[i].Model.ReturnKind))
+            {
+                needsGuard = true;
+                break;
+            }
+        }
+
+        if (!needsGuard)
+        {
+            return;
+        }
+
+        builder.AppendLine();
+        builder.AppendLine("    private static async ValueTask<int> GuardAsync(ValueTask<int> task, bool json, bool verbose, CancellationToken cancellationToken)");
+        builder.AppendLine("    {");
+        builder.AppendLine("        try");
+        builder.AppendLine("        {");
+        builder.AppendLine("            return await task.ConfigureAwait(false);");
+        builder.AppendLine("        }");
+        builder.AppendLine("        catch (global::System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)");
+        builder.AppendLine("        {");
+        builder.AppendLine("            return global::RunesHela.RunesHelaExitCode.Interrupted;");
+        builder.AppendLine("        }");
+        builder.AppendLine("        catch (global::System.IO.IOException)");
+        builder.AppendLine("        {");
+        builder.AppendLine("            return global::RunesHela.RunesHelaExitCode.BrokenPipe;");
+        builder.AppendLine("        }");
+        builder.AppendLine("        catch (global::System.Exception exception)");
+        builder.AppendLine("        {");
+        builder.AppendLine("            try");
+        builder.AppendLine("            {");
+        builder.AppendLine("                return global::RunesHela.RunesHelaErrors.Unexpected(exception, verbose, json);");
+        builder.AppendLine("            }");
+        builder.AppendLine("            catch (global::System.IO.IOException)");
+        builder.AppendLine("            {");
+        builder.AppendLine("                return global::RunesHela.RunesHelaExitCode.BrokenPipe;");
+        builder.AppendLine("            }");
+        builder.AppendLine("        }");
         builder.AppendLine("    }");
     }
 }

@@ -205,7 +205,8 @@ internal static class __RunesHelaEntry
             return new ValueTask<int>(bindResult);
         }
 
-        return AwaitTaskAsync(command.RunAsync());
+        var verbose = global::RunesHela.RunesHelaOutputOptions.WantsVerbose(args);
+        return GuardAsync(AwaitTaskAsync(command.RunAsync()), json, verbose, cancellationToken);
     }
 
     private static int BindNode0(ReadOnlySpan<string> args, global::System.IServiceProvider? services, global::System.Threading.CancellationToken cancellationToken, bool json, string? configPath, out global::Demo.JobCommand command)
@@ -268,7 +269,8 @@ internal static class __RunesHelaEntry
             return new ValueTask<int>(bindResult);
         }
 
-        return command.RunAsync();
+        var verbose = global::RunesHela.RunesHelaOutputOptions.WantsVerbose(args);
+        return GuardAsync(command.RunAsync(), json, verbose, cancellationToken);
     }
 
     private static int BindNode1(ReadOnlySpan<string> args, global::System.IServiceProvider? services, global::System.Threading.CancellationToken cancellationToken, bool json, string? configPath, out global::Demo.CountCommand command)
@@ -431,6 +433,33 @@ internal static class __RunesHelaEntry
     {
         await task.ConfigureAwait(false);
         return 0;
+    }
+
+    private static async ValueTask<int> GuardAsync(ValueTask<int> task, bool json, bool verbose, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await task.ConfigureAwait(false);
+        }
+        catch (global::System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return global::RunesHela.RunesHelaExitCode.Interrupted;
+        }
+        catch (global::System.IO.IOException)
+        {
+            return global::RunesHela.RunesHelaExitCode.BrokenPipe;
+        }
+        catch (global::System.Exception exception)
+        {
+            try
+            {
+                return global::RunesHela.RunesHelaErrors.Unexpected(exception, verbose, json);
+            }
+            catch (global::System.IO.IOException)
+            {
+                return global::RunesHela.RunesHelaExitCode.BrokenPipe;
+            }
+        }
     }
 }
 

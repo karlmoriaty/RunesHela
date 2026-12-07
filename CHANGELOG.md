@@ -4,6 +4,15 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- Exceptions thrown by asynchronous handlers are now mapped to exit code `1`
+  with `RHL_INTERNAL_UNEXPECTED` instead of escaping as an unhandled exception.
+  Regenerate the app to pick up the new guard; command-line syntax, exit codes
+  for other paths, and the public API are unchanged.
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

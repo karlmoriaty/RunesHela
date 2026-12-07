@@ -288,6 +288,16 @@ public sealed class BoomCommand
     }
 }
 
+[Command("boom-async", Description = "Throws from an asynchronous handler.")]
+public sealed class BoomAsyncCommand
+{
+    public async Task RunAsync()
+    {
+        await Task.Yield();
+        throw new InvalidOperationException("async-boom");
+    }
+}
+
 [Command(
     "filtered",
     Description = "Runs through filters.",

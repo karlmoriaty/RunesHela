@@ -532,6 +532,16 @@ public sealed class CliBehaviorTests
     }
 
     [Fact]
+    public async Task AsyncUnhandledExceptionsMapToFailureExitCode()
+    {
+        var result = await Cli.RunAsync(new[] { "boom-async" });
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("An unexpected error occurred.", result.NormalizedError);
+        Assert.Contains("async-boom", result.NormalizedError);
+    }
+
+    [Fact]
     public async Task BrokenPipeReturns141()
     {
         var exitCode = await Cli.RunWithOutputAsync(new[] { "--help" }, new ThrowingWriter());
