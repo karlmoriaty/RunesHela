@@ -223,3 +223,11 @@ dotnet pack src/RunesHela/RunesHela.csproj -c Release -o artifacts/packages
 
 RunesHela is not affiliated with any other CLI framework. The runtime depends only on
 the BCL.
+
+---
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/karlmoriaty/RunesHela/main/docs/assets/karlmoriaty-logo-128.png" alt="karlmoriaty" width="72" height="72"><br>
+  <sub>Built and maintained by <a href="https://github.com/karlmoriaty">karlmoriaty</a> · 3070687583@qq.com</sub>
+</p>
+

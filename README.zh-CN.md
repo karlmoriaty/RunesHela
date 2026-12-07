@@ -205,3 +205,10 @@ dotnet pack src/RunesHela/RunesHela.csproj -c Release -o artifacts/packages
 - [Apache-2.0](LICENSE)，另见 [NOTICE](NOTICE)。
 
 RunesHela 与其他 CLI 框架无关联；运行时仅依赖 BCL。
+
+---
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/karlmoriaty/RunesHela/main/docs/assets/karlmoriaty-logo-128.png" alt="karlmoriaty" width="72" height="72"><br>
+  <sub>由 <a href="https://github.com/karlmoriaty">karlmoriaty</a> 构建与维护 · 3070687583@qq.com</sub>
+</p>

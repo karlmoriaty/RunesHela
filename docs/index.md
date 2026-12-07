@@ -120,3 +120,10 @@ app mcp --manifest
 - [Changelog](https://github.com/karlmoriaty/RunesHela/blob/main/CHANGELOG.md)
 - [Contributing](https://github.com/karlmoriaty/RunesHela/blob/main/CONTRIBUTING.md)
 - [Chinese README](https://github.com/karlmoriaty/RunesHela/blob/main/README.zh-CN.md)
+
+---
+
+<p align="center">
+  <img src="assets/karlmoriaty-logo-128.png" alt="karlmoriaty" width="64" height="64"><br>
+  <sub>Built and maintained by <a href="https://github.com/karlmoriaty">karlmoriaty</a> · 3070687583@qq.com</sub>
+</p>
