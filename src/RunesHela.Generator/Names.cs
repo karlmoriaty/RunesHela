@@ -12,41 +12,41 @@ internal static class Names
             return "command";
         }
 
-        var builder = new StringBuilder(name.Length + 4);
+        var karl0 = new StringBuilder(name.Length + 4);
 
-        for (var i = 0; i < name.Length; i++)
+        for (var karl1 = 0; karl1 < name.Length; karl1++)
         {
-            var c = name[i];
+            var karl2 = name[karl1];
 
-            if (char.IsUpper(c))
+            if (char.IsUpper(karl2))
             {
-                var nextIsLower = i + 1 < name.Length && char.IsLower(name[i + 1]);
-                var previousIsLowerOrDigit = i > 0 && (char.IsLower(name[i - 1]) || char.IsDigit(name[i - 1]));
-                var previousIsUpper = i > 0 && char.IsUpper(name[i - 1]);
+                var karl00 = karl1 + 1 < name.Length && char.IsLower(name[karl1 + 1]);
+                var karl01 = karl1 > 0 && (char.IsLower(name[karl1 - 1]) || char.IsDigit(name[karl1 - 1]));
+                var karl10 = karl1 > 0 && char.IsUpper(name[karl1 - 1]);
 
-                if (i > 0 && (previousIsLowerOrDigit || (previousIsUpper && nextIsLower)))
+                if (karl1 > 0 && (karl01 || (karl10 && karl00)))
                 {
-                    builder.Append('-');
+                    karl0.Append('-');
                 }
 
-                builder.Append(char.ToLowerInvariant(c));
+                karl0.Append(char.ToLowerInvariant(karl2));
                 continue;
             }
 
-            if (c == '_' || c == ' ')
+            if (karl2 == '_' || karl2 == ' ')
             {
-                if (builder.Length > 0 && builder[builder.Length - 1] != '-')
+                if (karl0.Length > 0 && karl0[karl0.Length - 1] != '-')
                 {
-                    builder.Append('-');
+                    karl0.Append('-');
                 }
 
                 continue;
             }
 
-            builder.Append(char.ToLowerInvariant(c));
+            karl0.Append(char.ToLowerInvariant(karl2));
         }
 
-        return builder.Length == 0 ? "command" : builder.ToString();
+        return karl0.Length == 0 ? "command" : karl0.ToString();
     }
 
     public static string ToCommandName(string typeName)
@@ -91,30 +91,30 @@ internal static class Names
             return false;
         }
 
-        var segmentLength = 0;
+        var karl0 = 0;
 
-        foreach (var c in key)
+        foreach (var karl1 in key)
         {
-            if (c == '.')
+            if (karl1 == '.')
             {
-                if (segmentLength == 0)
+                if (karl0 == 0)
                 {
                     return false;
                 }
 
-                segmentLength = 0;
+                karl0 = 0;
                 continue;
             }
 
-            if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_'))
+            if (!(char.IsLetterOrDigit(karl1) || karl1 == '-' || karl1 == '_'))
             {
                 return false;
             }
 
-            segmentLength++;
+            karl0++;
         }
 
-        return segmentLength > 0;
+        return karl0 > 0;
     }
 
     public static string ValueNameOf(TypeModel type)

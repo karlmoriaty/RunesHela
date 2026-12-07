@@ -14,9 +14,9 @@ public static class SpanText
     /// <returns>The resulting string.</returns>
     public static string ToString(ReadOnlyMemory<char> value)
     {
-        if (MemoryMarshal.TryGetString(value, out var text, out var start, out var length))
+        if (MemoryMarshal.TryGetString(value, out var karl0, out var karl1, out var karl2))
         {
-            return start == 0 && length == text.Length ? text : text.Substring(start, length);
+            return karl1 == 0 && karl2 == karl0.Length ? karl0 : karl0.Substring(karl1, karl2);
         }
 
         return value.ToString();

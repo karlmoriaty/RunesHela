@@ -47,16 +47,16 @@ public interface IInteractiveConsole : IConsole
 /// </summary>
 public static class RunesHelaConsole
 {
-    private static IConsole s_current = SystemConsole.Instance;
-    private static IInteractiveConsole? s_interactive;
+    private static IConsole s_karl0 = SystemConsole.Instance;
+    private static IInteractiveConsole? s_karl1;
 
     /// <summary>
     /// Gets or sets the console used by the runtime. Intended for tests and hosts.
     /// </summary>
     public static IConsole Current
     {
-        get => s_current;
-        set => s_current = value ?? throw new ArgumentNullException(nameof(value));
+        get => s_karl0;
+        set => s_karl0 = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>
@@ -64,8 +64,8 @@ public static class RunesHelaConsole
     /// </summary>
     public static IInteractiveConsole? Interactive
     {
-        get => s_interactive ??= SystemInteractiveConsole.Instance;
-        set => s_interactive = value;
+        get => s_karl1 ??= SystemInteractiveConsole.Instance;
+        set => s_karl1 = value;
     }
 
     private sealed class SystemConsole : IConsole
@@ -78,9 +78,9 @@ public static class RunesHelaConsole
 
         public bool IsOutputRedirected => Console.IsOutputRedirected;
 
-        public bool IsAnsiSupported { get; } = DetectAnsiSupport();
+        public bool IsAnsiSupported { get; } = MoriatyDetectAnsiSupport();
 
-        private static bool DetectAnsiSupport()
+        private static bool MoriatyDetectAnsiSupport()
         {
             if (Console.IsErrorRedirected)
             {

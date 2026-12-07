@@ -20,31 +20,31 @@ public static class RunesHelaGuard
             return RunesHelaExitCode.Success;
         }
 
-        var interactive = RunesHelaConsole.Interactive;
+        var karl0 = RunesHelaConsole.Interactive;
 
-        if (noInput || interactive is null || interactive.IsInputRedirected)
+        if (noInput || karl0 is null || karl0.IsInputRedirected)
         {
             return RunesHelaErrors.ConfirmationRequired(commandPath, json);
         }
 
-        interactive.Error.Write("Command '");
-        interactive.Error.Write(commandPath);
-        interactive.Error.Write("' is destructive. Continue? [y/N] ");
+        karl0.Error.Write("Command '");
+        karl0.Error.Write(commandPath);
+        karl0.Error.Write("' is destructive. Continue? [y/N] ");
 
-        string? answer;
+        string? karl1;
 
         try
         {
-            answer = interactive.In.ReadLine();
+            karl1 = karl0.In.ReadLine();
         }
         catch (IOException)
         {
             return RunesHelaErrors.ConfirmationRequired(commandPath, json);
         }
 
-        if (answer is not null &&
-            (answer.Equals("y", StringComparison.OrdinalIgnoreCase) ||
-             answer.Equals("yes", StringComparison.OrdinalIgnoreCase)))
+        if (karl1 is not null &&
+            (karl1.Equals("y", StringComparison.OrdinalIgnoreCase) ||
+             karl1.Equals("yes", StringComparison.OrdinalIgnoreCase)))
         {
             return RunesHelaExitCode.Success;
         }

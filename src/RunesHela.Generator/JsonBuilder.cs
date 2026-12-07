@@ -5,146 +5,146 @@ namespace RunesHela.Generator;
 
 internal sealed class JsonBuilder
 {
-    private readonly StringBuilder _builder = new StringBuilder();
-    private bool _needsComma;
+    private readonly StringBuilder _karl0 = new StringBuilder();
+    private bool _karl1;
 
     public JsonBuilder StartObject()
     {
-        Separate();
-        _builder.Append('{');
-        _needsComma = false;
+        MoriatySeparate();
+        _karl0.Append('{');
+        _karl1 = false;
         return this;
     }
 
     public JsonBuilder EndObject()
     {
-        _builder.Append('}');
-        _needsComma = true;
+        _karl0.Append('}');
+        _karl1 = true;
         return this;
     }
 
     public JsonBuilder StartArray()
     {
-        Separate();
-        _builder.Append('[');
-        _needsComma = false;
+        MoriatySeparate();
+        _karl0.Append('[');
+        _karl1 = false;
         return this;
     }
 
     public JsonBuilder EndArray()
     {
-        _builder.Append(']');
-        _needsComma = true;
+        _karl0.Append(']');
+        _karl1 = true;
         return this;
     }
 
     public JsonBuilder Name(string name)
     {
-        Separate();
-        AppendString(name);
-        _builder.Append(':');
-        _needsComma = false;
+        MoriatySeparate();
+        MoriatyAppendString(name);
+        _karl0.Append(':');
+        _karl1 = false;
         return this;
     }
 
     public JsonBuilder Value(string? value)
     {
-        Separate();
+        MoriatySeparate();
 
         if (value is null)
         {
-            _builder.Append("null");
+            _karl0.Append("null");
         }
         else
         {
-            AppendString(value);
+            MoriatyAppendString(value);
         }
 
-        _needsComma = true;
+        _karl1 = true;
         return this;
     }
 
     public JsonBuilder Value(bool value)
     {
-        Separate();
-        _builder.Append(value ? "true" : "false");
-        _needsComma = true;
+        MoriatySeparate();
+        _karl0.Append(value ? "true" : "false");
+        _karl1 = true;
         return this;
     }
 
     public JsonBuilder Value(int value)
     {
-        Separate();
-        _builder.Append(value.ToString(CultureInfo.InvariantCulture));
-        _needsComma = true;
+        MoriatySeparate();
+        _karl0.Append(value.ToString(CultureInfo.InvariantCulture));
+        _karl1 = true;
         return this;
     }
 
     public JsonBuilder Raw(string raw)
     {
-        Separate();
-        _builder.Append(raw);
-        _needsComma = true;
+        MoriatySeparate();
+        _karl0.Append(raw);
+        _karl1 = true;
         return this;
     }
 
     public override string ToString()
     {
-        return _builder.ToString();
+        return _karl0.ToString();
     }
 
-    private void Separate()
+    private void MoriatySeparate()
     {
-        if (_needsComma)
+        if (_karl1)
         {
-            _builder.Append(',');
+            _karl0.Append(',');
         }
     }
 
-    private void AppendString(string value)
+    private void MoriatyAppendString(string value)
     {
-        _builder.Append('"');
+        _karl0.Append('"');
 
         foreach (var c in value)
         {
             switch (c)
             {
                 case '"':
-                    _builder.Append("\\\"");
+                    _karl0.Append("\\\"");
                     break;
                 case '\\':
-                    _builder.Append("\\\\");
+                    _karl0.Append("\\\\");
                     break;
                 case '\b':
-                    _builder.Append("\\b");
+                    _karl0.Append("\\b");
                     break;
                 case '\f':
-                    _builder.Append("\\f");
+                    _karl0.Append("\\f");
                     break;
                 case '\n':
-                    _builder.Append("\\n");
+                    _karl0.Append("\\n");
                     break;
                 case '\r':
-                    _builder.Append("\\r");
+                    _karl0.Append("\\r");
                     break;
                 case '\t':
-                    _builder.Append("\\t");
+                    _karl0.Append("\\t");
                     break;
                 default:
                     if (c < ' ')
                     {
-                        _builder.Append("\\u");
-                        _builder.Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        _karl0.Append("\\u");
+                        _karl0.Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
                     }
                     else
                     {
-                        _builder.Append(c);
+                        _karl0.Append(c);
                     }
 
                     break;
             }
         }
 
-        _builder.Append('"');
+        _karl0.Append('"');
     }
 }

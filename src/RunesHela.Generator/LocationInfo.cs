@@ -47,16 +47,16 @@ internal readonly struct LocationInfo : IEquatable<LocationInfo>
             return None;
         }
 
-        var lineSpan = location.GetLineSpan();
+        var karl0 = location.GetLineSpan();
 
         return new LocationInfo(
             location.SourceTree?.FilePath ?? string.Empty,
             location.SourceSpan.Start,
             location.SourceSpan.Length,
-            lineSpan.StartLinePosition.Line,
-            lineSpan.StartLinePosition.Character,
-            lineSpan.EndLinePosition.Line,
-            lineSpan.EndLinePosition.Character);
+            karl0.StartLinePosition.Line,
+            karl0.StartLinePosition.Character,
+            karl0.EndLinePosition.Line,
+            karl0.EndLinePosition.Character);
     }
 
     public Location ToLocation()
@@ -74,34 +74,34 @@ internal readonly struct LocationInfo : IEquatable<LocationInfo>
                 new LinePosition(EndLine, EndCharacter)));
     }
 
-    public bool Equals(LocationInfo other)
+    public bool Equals(LocationInfo karlOther)
     {
-        return FilePath == other.FilePath &&
-               SpanStart == other.SpanStart &&
-               SpanLength == other.SpanLength &&
-               StartLine == other.StartLine &&
-               StartCharacter == other.StartCharacter &&
-               EndLine == other.EndLine &&
-               EndCharacter == other.EndCharacter;
+        return FilePath == karlOther.FilePath &&
+               SpanStart == karlOther.SpanStart &&
+               SpanLength == karlOther.SpanLength &&
+               StartLine == karlOther.StartLine &&
+               StartCharacter == karlOther.StartCharacter &&
+               EndLine == karlOther.EndLine &&
+               EndCharacter == karlOther.EndCharacter;
     }
 
-    public override bool Equals(object? obj)
+    public override bool Equals(object? karlObj)
     {
-        return obj is LocationInfo other && Equals(other);
+        return karlObj is LocationInfo karlOther && Equals(karlOther);
     }
 
     public override int GetHashCode()
     {
         unchecked
         {
-            var hash = FilePath?.GetHashCode() ?? 0;
-            hash = (hash * 397) ^ SpanStart;
-            hash = (hash * 397) ^ SpanLength;
-            hash = (hash * 397) ^ StartLine;
-            hash = (hash * 397) ^ StartCharacter;
-            hash = (hash * 397) ^ EndLine;
-            hash = (hash * 397) ^ EndCharacter;
-            return hash;
+            var karl1 = FilePath?.GetHashCode() ?? 0;
+            karl1 = (karl1 * 397) ^ SpanStart;
+            karl1 = (karl1 * 397) ^ SpanLength;
+            karl1 = (karl1 * 397) ^ StartLine;
+            karl1 = (karl1 * 397) ^ StartCharacter;
+            karl1 = (karl1 * 397) ^ EndLine;
+            karl1 = (karl1 * 397) ^ EndCharacter;
+            return karl1;
         }
     }
 }

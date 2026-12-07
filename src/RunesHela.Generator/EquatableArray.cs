@@ -6,34 +6,34 @@ namespace RunesHela.Generator;
 
 internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnumerable<T>
 {
-    private readonly T[]? _items;
+    private readonly T[]? _karl0;
 
-    public EquatableArray(T[] items)
+    public EquatableArray(T[] karlItems)
     {
-        _items = items;
+        _karl0 = karlItems;
     }
 
     public static EquatableArray<T> Empty => new(Array.Empty<T>());
 
-    public int Count => _items?.Length ?? 0;
+    public int Count => _karl0?.Length ?? 0;
 
-    public T this[int index] => _items![index];
+    public T this[int index] => _karl0![index];
 
-    public bool Equals(EquatableArray<T> other)
+    public bool Equals(EquatableArray<T> karlOther)
     {
-        var left = _items ?? Array.Empty<T>();
-        var right = other._items ?? Array.Empty<T>();
+        var karl0 = _karl0 ?? Array.Empty<T>();
+        var karl1 = karlOther._karl0 ?? Array.Empty<T>();
 
-        if (left.Length != right.Length)
+        if (karl0.Length != karl1.Length)
         {
             return false;
         }
 
-        var comparer = EqualityComparer<T>.Default;
+        var karl2 = EqualityComparer<T>.Default;
 
-        for (var i = 0; i < left.Length; i++)
+        for (var karl3 = 0; karl3 < karl0.Length; karl3++)
         {
-            if (!comparer.Equals(left[i], right[i]))
+            if (!karl2.Equals(karl0[karl3], karl1[karl3]))
             {
                 return false;
             }
@@ -42,27 +42,27 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
         return true;
     }
 
-    public override bool Equals(object? obj)
+    public override bool Equals(object? karlObj)
     {
-        return obj is EquatableArray<T> other && Equals(other);
+        return karlObj is EquatableArray<T> karlOther && Equals(karlOther);
     }
 
     public override int GetHashCode()
     {
-        var items = _items ?? Array.Empty<T>();
-        var hash = 17;
+        var karl0 = _karl0 ?? Array.Empty<T>();
+        var karl1 = 17;
 
-        foreach (var item in items)
+        foreach (var karl2 in karl0)
         {
-            hash = (hash * 31) + (item is null ? 0 : EqualityComparer<T>.Default.GetHashCode(item));
+            karl1 = (karl1 * 31) + (karl2 is null ? 0 : EqualityComparer<T>.Default.GetHashCode(karl2));
         }
 
-        return hash;
+        return karl1;
     }
 
     public IEnumerator<T> GetEnumerator()
     {
-        return ((IEnumerable<T>)(_items ?? Array.Empty<T>())).GetEnumerator();
+        return ((IEnumerable<T>)(_karl0 ?? Array.Empty<T>())).GetEnumerator();
     }
 
     IEnumerator IEnumerable.GetEnumerator()
@@ -70,13 +70,13 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
         return GetEnumerator();
     }
 
-    public static bool operator ==(EquatableArray<T> left, EquatableArray<T> right)
+    public static bool operator ==(EquatableArray<T> karlLeft, EquatableArray<T> karlRight)
     {
-        return left.Equals(right);
+        return karlLeft.Equals(karlRight);
     }
 
-    public static bool operator !=(EquatableArray<T> left, EquatableArray<T> right)
+    public static bool operator !=(EquatableArray<T> karlLeft, EquatableArray<T> karlRight)
     {
-        return !left.Equals(right);
+        return !karlLeft.Equals(karlRight);
     }
 }

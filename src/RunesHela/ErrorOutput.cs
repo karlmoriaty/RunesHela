@@ -18,23 +18,23 @@ public static class ErrorOutput
     {
         ArgumentNullException.ThrowIfNull(error);
 
-        var writer = RunesHelaConsole.Current.Error;
+        var karl0 = RunesHelaConsole.Current.Error;
 
         if (json)
         {
-            WriteJson(error, writer);
+            MoriatyWriteJson(error, karl0);
         }
         else
         {
-            WriteText(error, writer, RunesHelaConsole.Current.IsAnsiSupported);
+            MoriatyWriteText(error, karl0, RunesHelaConsole.Current.IsAnsiSupported);
         }
 
         return error.ExitCode;
     }
 
-    private static void WriteText(RunesHelaError error, TextWriter writer, bool useColor)
+    private static void MoriatyWriteText(RunesHelaError error, TextWriter writer, bool karl1)
     {
-        if (useColor)
+        if (karl1)
         {
             writer.Write(Red);
             writer.Write("Error:");
@@ -54,43 +54,43 @@ public static class ErrorOutput
             writer.WriteLine(error.Hint);
         }
 
-        foreach (var step in error.NextSteps)
+        foreach (var karl2 in error.NextSteps)
         {
             writer.Write("Next: ");
-            writer.WriteLine(step);
+            writer.WriteLine(karl2);
         }
     }
 
-    private static void WriteJson(RunesHelaError error, TextWriter writer)
+    private static void MoriatyWriteJson(RunesHelaError error, TextWriter writer)
     {
         writer.Write("{\"ok\":false,\"schemaVersion\":\"1.0\",\"error\":{\"code\":");
-        WriteJsonString(writer, error.Code);
+        MoriatyWriteJsonString(writer, error.Code);
         writer.Write(",\"message\":");
-        WriteJsonString(writer, error.Message);
+        MoriatyWriteJsonString(writer, error.Message);
         writer.Write(",\"hint\":");
-        WriteJsonString(writer, error.Hint);
+        MoriatyWriteJsonString(writer, error.Hint);
         writer.Write(",\"nextSteps\":[");
 
-        for (var i = 0; i < error.NextSteps.Count; i++)
+        for (var karl3 = 0; karl3 < error.NextSteps.Count; karl3++)
         {
-            if (i > 0)
+            if (karl3 > 0)
             {
                 writer.Write(',');
             }
 
-            WriteJsonString(writer, error.NextSteps[i]);
+            MoriatyWriteJsonString(writer, error.NextSteps[karl3]);
         }
 
         writer.Write("],\"docsUrl\":");
-        WriteJsonString(writer, error.DocsUrl);
+        MoriatyWriteJsonString(writer, error.DocsUrl);
         writer.Write(",\"command\":");
-        WriteJsonString(writer, error.CommandPath);
+        MoriatyWriteJsonString(writer, error.CommandPath);
         writer.Write(",\"exitCode\":");
         writer.Write(error.ExitCode);
         writer.WriteLine("}}");
     }
 
-    private static void WriteJsonString(TextWriter writer, string? value)
+    private static void MoriatyWriteJsonString(TextWriter writer, string? value)
     {
         if (value is null)
         {

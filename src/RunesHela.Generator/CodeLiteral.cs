@@ -4,55 +4,55 @@ namespace RunesHela.Generator;
 
 internal static class CodeLiteral
 {
-    public static string String(string value)
+    public static string String(string karlValue)
     {
-        var builder = new StringBuilder(value.Length + 2);
-        builder.Append('"');
+        var karl00 = new StringBuilder(karlValue.Length + 2);
+        karl00.Append('"');
 
-        foreach (var c in value)
+        foreach (var karl0 in karlValue)
         {
-            switch (c)
+            switch (karl0)
             {
                 case '\\':
-                    builder.Append("\\\\");
+                    karl00.Append("\\\\");
                     break;
                 case '"':
-                    builder.Append("\\\"");
+                    karl00.Append("\\\"");
                     break;
                 case '\0':
-                    builder.Append("\\0");
+                    karl00.Append("\\0");
                     break;
                 case '\r':
-                    builder.Append("\\r");
+                    karl00.Append("\\r");
                     break;
                 case '\n':
-                    builder.Append("\\n");
+                    karl00.Append("\\n");
                     break;
                 case '\t':
-                    builder.Append("\\t");
+                    karl00.Append("\\t");
                     break;
                 default:
-                    if (c < ' ')
+                    if (karl0 < ' ')
                     {
-                        builder.Append("\\u");
-                        builder.Append(((int)c).ToString("x4"));
+                        karl00.Append("\\u");
+                        karl00.Append(((int)karl0).ToString("x4"));
                     }
                     else
                     {
-                        builder.Append(c);
+                        karl00.Append(karl0);
                     }
 
                     break;
             }
         }
 
-        builder.Append('"');
-        return builder.ToString();
+        karl00.Append('"');
+        return karl00.ToString();
     }
 
-    public static string Char(char value)
+    public static string Char(char karlValue)
     {
-        return value switch
+        return karlValue switch
         {
             '\\' => "'\\\\'",
             '\'' => "'\\''",
@@ -60,9 +60,9 @@ internal static class CodeLiteral
             '\r' => "'\\r'",
             '\n' => "'\\n'",
             '\t' => "'\\t'",
-            _ => value < ' '
-                ? "'\\u" + ((int)value).ToString("x4") + "'"
-                : "'" + value + "'",
+            _ => karlValue < ' '
+                ? "'\\u" + ((int)karlValue).ToString("x4") + "'"
+                : "'" + karlValue + "'",
         };
     }
 }

@@ -6,9 +6,9 @@ namespace RunesHela.Parsing;
 public ref struct CommandLineReader
 {
     private readonly ReadOnlySpan<string> _args;
-    private int _index;
-    private bool _afterTerminator;
-    private bool _lastWasOption;
+    private int _karl0;
+    private bool _karl1;
+    private bool _karl2;
     private bool _lastHasValue;
     private int _lastArgIndex;
     private int _lastValueStart;
@@ -21,9 +21,9 @@ public ref struct CommandLineReader
     public CommandLineReader(ReadOnlySpan<string> args)
     {
         _args = args;
-        _index = 0;
-        _afterTerminator = false;
-        _lastWasOption = false;
+        _karl0 = 0;
+        _karl1 = false;
+        _karl2 = false;
         _lastHasValue = false;
         _lastArgIndex = -1;
         _lastValueStart = 0;
@@ -37,14 +37,14 @@ public ref struct CommandLineReader
     /// <returns><see langword="true"/> when a token was read.</returns>
     public bool TryRead(out CommandLineToken token)
     {
-        _lastWasOption = false;
+        _karl2 = false;
 
-        while (_index < _args.Length)
+        while (_karl0 < _args.Length)
         {
-            var arg = _args[_index++];
-            var argIndex = _index - 1;
+            var arg = _args[_karl0++];
+            var argIndex = _karl0 - 1;
 
-            if (_afterTerminator)
+            if (_karl1)
             {
                 token = CommandLineToken.Positional(arg.AsSpan(), arg);
                 return true;
@@ -52,7 +52,7 @@ public ref struct CommandLineReader
 
             if (arg == "--")
             {
-                _afterTerminator = true;
+                _karl1 = true;
                 token = CommandLineToken.Terminator();
                 return true;
             }
@@ -93,13 +93,13 @@ public ref struct CommandLineReader
     /// <returns><see langword="true"/> when a value was available.</returns>
     public bool TryReadValue(out ReadOnlyMemory<char> value)
     {
-        if (!_lastWasOption)
+        if (!_karl2)
         {
             value = default;
             return false;
         }
 
-        _lastWasOption = false;
+        _karl2 = false;
 
         if (_lastHasValue)
         {
@@ -107,27 +107,27 @@ public ref struct CommandLineReader
             return true;
         }
 
-        if (_index >= _args.Length)
+        if (_karl0 >= _args.Length)
         {
             value = default;
             return false;
         }
 
-        var next = _args[_index];
+        var next = _args[_karl0];
         if (next == "--")
         {
             value = default;
             return false;
         }
 
-        _index++;
+        _karl0++;
         value = next.AsMemory();
         return true;
     }
 
     private CommandLineToken ReadOption(ReadOnlySpan<char> body, int argIndex, int prefixLength)
     {
-        _lastWasOption = true;
+        _karl2 = true;
         _lastArgIndex = argIndex;
 
         var equals = body.IndexOf('=');
