@@ -10,14 +10,14 @@ dependencies, and the hot path is allocation-free.
 [![NuGet](https://img.shields.io/nuget/v/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/karlmoriaty/RunesHela/blob/main/LICENSE)
 
-**Status:** v1.0.0 published on NuGet.org and GitHub Releases.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases.
 
 ---
 
 ## Install
 
 ```text
-dotnet add package RunesHela --version 1.0.0
+dotnet add package RunesHela --version 1.0.1
 ```
 
 Target framework: `net10.0` (C# 14).

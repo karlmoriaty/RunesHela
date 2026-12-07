@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.0 已发布到 NuGet.org 与 GitHub Release（2026-11-28）。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -30,7 +30,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 ## 安装
 
 ```text
-dotnet add package RunesHela --version 1.0.0
+dotnet add package RunesHela --version 1.0.1
 ```
 
 目标框架：`net10.0`（C# 14）。包内含运行时、XML 文档与
@@ -155,7 +155,7 @@ app mcp --manifest
 
 ## 兼容性
 
-- 语义化版本；当前为 `1.0.0`。
+- 语义化版本；当前为 `1.0.1`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。

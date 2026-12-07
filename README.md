@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.0 released on NuGet.org and GitHub Releases (2026-11-28).
+**Status:** v1.0.1 released on NuGet.org and GitHub Releases (2026-12-07).
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -37,7 +37,7 @@ third-party dependencies, and the hot path is allocation-free.
 ## Install
 
 ```text
-dotnet add package RunesHela --version 1.0.0
+dotnet add package RunesHela --version 1.0.1
 ```
 
 Target framework: `net10.0` (C# 14). The package includes the runtime, XML docs, and the
@@ -165,7 +165,7 @@ embedded strings. A minimal profile is planned for V1.1.
 
 ## Compatibility
 
-- Semantic Versioning; the current release is `1.0.0`.
+- Semantic Versioning; the current release is `1.0.1`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor
