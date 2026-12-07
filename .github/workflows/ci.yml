@@ -204,7 +204,7 @@ jobs:
           - rid: win-x64
             os: windows-latest
           - rid: osx-arm64
-            os: macos-latest
+            os: macos-14
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
