@@ -4,6 +4,14 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-31
+
+### Changed
+
+- Retired the Native AOT binary size target and failure threshold. Binary size is no
+  longer a release gate; startup latency, allocation budgets, and feature breadth take
+  priority. README, the performance guide, and the acceptance checklist were updated.
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed

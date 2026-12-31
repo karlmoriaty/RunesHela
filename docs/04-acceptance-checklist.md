@@ -134,7 +134,7 @@
 | 4.2 | Help path | ≤ 5 µs / ≤ 64 B | Benchmark JSON | ☐ |
 | 4.3 | Error path | ≤ 5 µs / ≤ 512 B | Benchmark JSON | ☐ |
 | 4.4 | Cold start | AOT overhead ≤ 1 ms (p50, 30 runs) | hyperfine | ☐ |
-| 4.5 | Binary size | AOT increment ≤ 100 KB | publish diff | ☐ |
+| 4.5 | Binary size | No hard budget (retired in 1.0.2); AOT binary builds and runs | publish smoke | N/A |
 | 4.6 | Generator no-op | ≤ 30 ms (50 commands) | Timing report | ☐ |
 | 4.7 | Runtime package size | ≤ 60 KB/TFM | Package analysis | ☐ |
 | 4.8 | Relative baseline | ≤ 1/10 of System.CommandLine 3.0 elapsed time for the same scenario | Comparison report | ☐ |

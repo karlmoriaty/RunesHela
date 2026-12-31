@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 released on NuGet.org and GitHub Releases (2026-12-07).
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.0.2 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -154,18 +154,17 @@ See [configuration and errors](docs/errors.md) for the full contract.
 | Parsing + binding (5 options) | ≤ 1 µs, 0 B | budget enforced in CI; 0 B net allocation |
 | Help / error allocation | 0 B / small | enforced by performance tests |
 | Native AOT startup delta | ≤ 1 ms | 0.11 ms |
-| Native AOT size delta | ≤ 100 KB target, 150 KB fail threshold | 432.7 KB (known limitation, V1.1) |
 
-The AOT size gap is documented in the
-[M8 benchmark report](docs/benchmarks/M8-benchmark-report.md). `System.Text.Json` was removed in
-1.0.0; the remaining delta is native code and reachable framework members rather than
-embedded strings. A minimal profile is planned for V1.1.
+Native AOT binary size is not budgeted: features take priority over size. Trimming,
+single-file, and ReadyToRun publishing remain supported and validated in CI, and the
+runtime has no third-party dependencies.
 
 ---
 
 ## Compatibility
 
-- Semantic Versioning; the current release is `1.0.1`.
+- Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.0.2`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor

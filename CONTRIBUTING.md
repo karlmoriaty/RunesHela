@@ -38,3 +38,8 @@ dotnet test tests/RunesHela.Performance.Tests -c Release
 
 See `docs/release.md`. Releases are produced from tags through the
 `release` workflow and require the `release` environment approval.
+
+Versioning follows three-digit versions with decimal carry: small changes bump
+the patch digit (`1.0.1` → `1.0.2`), large changes bump the minor digit
+(`1.0.2` → `1.1.0`), and `0.0.9` carries to `0.1.0`. When both kinds of changes
+are ready together, commit the small change first.

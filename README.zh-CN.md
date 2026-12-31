@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.0.2。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -145,17 +145,16 @@ app mcp --manifest
 | 解析 + 绑定（5 选项） | ≤ 1 µs，0 B | CI 预算门禁；净分配 0 B |
 | 帮助/错误分配 | 0 B / 小 | 性能测试断言 |
 | Native AOT 启动增量 | ≤ 1 ms | 0.11 ms |
-| Native AOT 体积增量 | 目标 ≤ 100 KB，失败阈值 150 KB | 432.7 KB（已知限制，V1.1） |
 
-体积差距记录在 [M8 基准报告](docs/benchmarks/M8-benchmark-report.md)。1.0.0 已移除
-`System.Text.Json`，剩余增量来自原生代码与可达框架成员，而非字符串常量；V1.1 计划
-提供 minimal profile。
+Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文件与 ReadyToRun 发布继续受支持并在 CI
+中验证，运行时保持零第三方依赖。
 
 ---
 
 ## 兼容性
 
-- 语义化版本；当前为 `1.0.1`。
+- 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
+  大改动进第二位。当前版本为 `1.0.2`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。

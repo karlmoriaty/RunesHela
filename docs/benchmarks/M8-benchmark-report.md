@@ -1,5 +1,8 @@
 # M8 Benchmark Report (Release and Community)
 
+> Post-release note (v1.0.2, 2026-12-31): the AOT size target and failure threshold were
+> retired. Binary size is recorded for visibility only.
+
 > Project: **RunesHela**
 > Phase: M8 (T-052 ~ T-055, V1.0.0)
 > Date: 2026-11-28

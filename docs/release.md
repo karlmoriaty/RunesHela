@@ -6,7 +6,11 @@ produced for every release.
 
 ## Versioning
 
-- SemVer 2.0: `MAJOR.MINOR.PATCH`, optional pre-release suffix.
+- Three-digit versions: `MAJOR.MINOR.PATCH` (for example `v0.0.1`, `v1.1.1`).
+- Decimal carry: each digit is a single decimal digit, so `v0.0.9` becomes `v0.1.0`.
+- Every small change is committed as a patch bump (third digit).
+- Every large change is committed as a minor bump (second digit, patch resets to `0`).
+- When a small change and a large change are ready together, commit the small change first.
 - Public API: attributes, runtime types, MSBuild properties, and generated
   `--help`/JSON Schema/MCP fields.
 - API changes must update `tests/RunesHela.Tests/PublicApiTests.approved.txt` and

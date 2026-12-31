@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <PackageId>RunesHela</PackageId>
     <Title>RunesHela</Title>
     <Authors>karlmoriaty</Authors>
@@ -23,7 +23,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Initial 1.0.0 release.</PackageReleaseNotes>
+    <PackageReleaseNotes>Retired the Native AOT binary size target and failure threshold; features take priority over size.</PackageReleaseNotes>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 

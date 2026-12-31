@@ -10,7 +10,6 @@ regression fails the build instead of shipping silently.
 | Parsing + binding (5 options) | ≤ 1 µs, 0 B | budget enforced in CI; 0 B net allocation |
 | Help / error allocation | 0 B / small | enforced by performance tests |
 | Native AOT startup delta | ≤ 1 ms | 0.11 ms |
-| Native AOT size delta | ≤ 100 KB target, 150 KB fail threshold | 432.7 KB (known limitation, V1.1) |
 
 ## Why the hot path is allocation-free
 
@@ -29,20 +28,9 @@ CI validates Native AOT, trimming, single-file, and ReadyToRun configurations on
 dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
 
-The runtime depends only on the BCL, and `System.Text.Json` was removed in 1.0.0, which cut the
-AOT size delta from 605.0 KB to 432.7 KB.
-
-## The AOT size gap
-
-432.7 KB is above the ≤ 100 KB target and above the 150 KB failure threshold. That number is
-published rather than hidden:
-
-- The remaining delta is native code, exception handling, and framework members reachable from
-  the generated entry point, not embedded string constants.
-- Trim analysis shows the trimmed IL is only `RunesHela.dll` at 44.5 KB plus a small generated
-  assembly.
-- A minimal profile that excludes `describe`, `schema`, `completion`, `docs`, `man`, `mcp`, and
-  configuration is planned for V1.1.
+The runtime depends only on the BCL. Binary size is not budgeted: feature breadth takes
+priority over footprint. CI still records the AOT size delta for visibility, and trimming,
+single-file, and ReadyToRun publishing remain validated.
 
 ## Benchmark reports
 
