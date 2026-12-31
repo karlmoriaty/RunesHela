@@ -24,6 +24,9 @@ public static class RunesHelaErrors
     private const string AbortedDocs = DocsBase + "rhl_usage_aborted";
     private const string UnsupportedFormatDocs = DocsBase + "rhl_usage_unsupported_format";
     private const string UnknownShellDocs = DocsBase + "rhl_usage_unknown_shell";
+    private const string UnknownMcpClientDocs = DocsBase + "rhl_usage_unknown_mcp_client";
+    private const string ConflictingOptionsDocs = DocsBase + "rhl_usage_conflicting_options";
+    private const string McpConfigInvalidDocs = DocsBase + "rhl_mcp_config_invalid";
     private const string UnexpectedErrorDocs = DocsBase + "rhl_internal_unexpected";
 
     /// <summary>
@@ -520,6 +523,80 @@ public static class RunesHelaErrors
     }
 
     /// <summary>
+    /// Writes an unknown MCP client error.
+    /// </summary>
+    /// <param name="client">The supplied client name.</param>
+    /// <param name="json">Whether to write JSON.</param>
+    /// <returns>The exit code.</returns>
+    public static int UnknownMcpClient(string client, bool json)
+    {
+        var suggestion = DidYouMean.Nearest(
+            client,
+            new[] { "claude-code", "claude-desktop", "cursor", "vscode", "codex" });
+
+        return Write(
+            new RunesHelaError
+            {
+                Code = RunesHelaErrorCodes.UnknownMcpClient,
+                Message = "Unknown MCP client '" + client + "'.",
+                Hint = suggestion is null
+                    ? "Use 'claude-code', 'claude-desktop', 'cursor', 'vscode', or 'codex'."
+                    : "Did you mean '" + suggestion + "'?",
+                ExitCode = RunesHelaExitCode.Usage,
+                CommandPath = "mcp",
+                DocsUrl = DocsUrl(RunesHelaErrorCodes.UnknownMcpClient),
+                NextSteps = new[] { HelpStep("mcp"), "Omit '--client' to use 'claude-code'." },
+            },
+            json);
+    }
+
+    /// <summary>
+    /// Writes an error for options that cannot be combined.
+    /// </summary>
+    /// <param name="commandPath">The command path.</param>
+    /// <param name="option">The first option name without dashes.</param>
+    /// <param name="other">The conflicting option name without dashes.</param>
+    /// <param name="json">Whether to write JSON.</param>
+    /// <returns>The exit code.</returns>
+    public static int ConflictingOptions(string commandPath, string option, string other, bool json)
+    {
+        return Write(
+            new RunesHelaError
+            {
+                Code = RunesHelaErrorCodes.ConflictingOptions,
+                Message = "Option '--" + option + "' cannot be combined with '--" + other + "'.",
+                ExitCode = RunesHelaExitCode.Usage,
+                CommandPath = commandPath,
+                DocsUrl = DocsUrl(RunesHelaErrorCodes.ConflictingOptions),
+                NextSteps = new[] { HelpStep(commandPath) },
+            },
+            json);
+    }
+
+    /// <summary>
+    /// Writes an error for an MCP client configuration file that cannot be updated.
+    /// </summary>
+    /// <param name="path">The configuration file path.</param>
+    /// <param name="detail">A value-free description of the problem.</param>
+    /// <param name="json">Whether to write JSON.</param>
+    /// <returns>The exit code.</returns>
+    public static int McpConfigInvalid(string path, string detail, bool json)
+    {
+        return Write(
+            new RunesHelaError
+            {
+                Code = RunesHelaErrorCodes.McpConfigInvalid,
+                Message = "MCP configuration file '" + path + "' is invalid.",
+                Hint = detail,
+                ExitCode = RunesHelaExitCode.Configuration,
+                CommandPath = "mcp",
+                DocsUrl = DocsUrl(RunesHelaErrorCodes.McpConfigInvalid),
+                NextSteps = new[] { "Fix the file, or pass '--path <FILE>' to write somewhere else." },
+            },
+            json);
+    }
+
+    /// <summary>
     /// Writes an error for an unhandled exception.
     /// </summary>
     /// <param name="exception">The unhandled exception.</param>
@@ -569,6 +646,9 @@ public static class RunesHelaErrors
             RunesHelaErrorCodes.Aborted => AbortedDocs,
             RunesHelaErrorCodes.UnsupportedFormat => UnsupportedFormatDocs,
             RunesHelaErrorCodes.UnknownShell => UnknownShellDocs,
+            RunesHelaErrorCodes.UnknownMcpClient => UnknownMcpClientDocs,
+            RunesHelaErrorCodes.ConflictingOptions => ConflictingOptionsDocs,
+            RunesHelaErrorCodes.McpConfigInvalid => McpConfigInvalidDocs,
             RunesHelaErrorCodes.UnexpectedError => UnexpectedErrorDocs,
             _ => DocsBase,
         };

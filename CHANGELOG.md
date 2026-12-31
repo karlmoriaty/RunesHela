@@ -4,6 +4,38 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-31
+
+### Added
+
+- MCP protocol version negotiation: `initialize` echoes supported versions
+  (`2025-06-18`, `2025-03-26`, `2024-11-05`) and falls back to `2025-06-18` for
+  unknown or missing versions. The latest version is exposed as
+  `RunesHelaMcpServer.LatestProtocolVersion`.
+- Concurrent `tools/call` processing with isolated stdout/stderr capture, plus
+  console routing that keeps the JSON-RPC stream clean.
+- `notifications/cancelled` support: in-flight tool calls receive the cancellation
+  token injected into the command, and no response is sent for cancelled requests.
+- MCP resources: `resources/list` and `resources/read` expose
+  `runeshela://describe`, `runeshela://docs`, `runeshela://schema`, and
+  `runeshela://help`.
+- Every tool in the manifest now carries an `outputSchema` for
+  `structuredContent.exitCode`, and annotations include a `title`.
+- `mcp --install [--client <CLIENT>] [--path <FILE>] [--print]` writes or prints
+  client configuration for `claude-code` (default), `claude-desktop`, `cursor`,
+  `vscode`, and `codex`, merging into existing JSON/TOML files.
+- `mcp --help` documents server and install options.
+- New runtime APIs: `RunesHelaMcpInstaller`, a cancellation-aware
+  `RunesHelaMcpServer.Run` overload, and `RunesHelaConsole` values scoped per
+  asynchronous flow.
+- New error codes: `RHL_USAGE_UNKNOWN_MCP_CLIENT`, `RHL_USAGE_CONFLICTING_OPTIONS`,
+  and `RHL_MCP_CONFIG_INVALID`.
+
+### Changed
+
+- Generated entry points now call the cancellation-aware MCP server overload and
+  pass the generated `describe`, docs, schema, and root help artifacts as resources.
+
 ## [1.1.0] - 2026-12-31
 
 ### Added

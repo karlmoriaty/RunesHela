@@ -115,8 +115,22 @@ The server speaks JSON-RPC 2.0 over stdin/stdout:
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada","count":2}}}
 ```
 
-Destructive commands require `"yes": true`; the server never waits for
-interactive input.
+Tool calls run concurrently and honor `notifications/cancelled`. Generated artifacts are also
+available as `resources/read` URIs (`runeshela://describe`, `runeshela://docs`,
+`runeshela://schema`, `runeshela://help`). Destructive commands require `"yes": true`; the
+server never waits for interactive input.
+
+Register the app with an MCP client in one command:
+
+```text
+dotnet run -- mcp --install                 # ./.mcp.json (Claude Code)
+dotnet run -- mcp --install --client cursor
+dotnet run -- mcp --install --client vscode
+dotnet run -- mcp --install --print         # print the JSON without writing
+```
+
+See [MCP and agents](guide/mcp-and-agents.md) for protocol versions, resources, and the full
+client list.
 
 ## 6. Publish Native AOT
 

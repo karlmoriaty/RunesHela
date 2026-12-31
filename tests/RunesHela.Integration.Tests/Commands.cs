@@ -363,3 +363,80 @@ public sealed class TracedCommand
         RunesHelaOutput.WriteLine("done");
     }
 }
+
+public static class SlowState
+{
+    public static volatile bool Canceled;
+}
+
+[Command("slow", Description = "Waits until cancelled.")]
+public sealed class SlowCommand
+{
+    private readonly CancellationToken _cancellationToken;
+
+    public SlowCommand(CancellationToken cancellationToken)
+    {
+        _cancellationToken = cancellationToken;
+    }
+
+    public async Task<int> RunAsync()
+    {
+        try
+        {
+            await Task.Delay(Timeout.Infinite, _cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            SlowState.Canceled = true;
+            throw;
+        }
+
+        return 0;
+    }
+}
+
+public static class ParallelState
+{
+    public static int Active;
+    public static int MaxActive;
+
+    public static void Reset()
+    {
+        Active = 0;
+        MaxActive = 0;
+    }
+}
+
+[Command("parallel", Description = "Writes a value concurrently.")]
+public sealed class ParallelCommand
+{
+    [Option(Description = "Value to write.")]
+    public string Value { get; init; } = "x";
+
+    public async Task<int> RunAsync()
+    {
+        var active = Interlocked.Increment(ref ParallelState.Active);
+
+        if (active > ParallelState.MaxActive)
+        {
+            ParallelState.MaxActive = active;
+        }
+
+        try
+        {
+            for (var i = 0; i < 50 && ParallelState.Active < 2; i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Console.WriteLine("begin=" + Value);
+            await Task.Delay(20);
+            Console.WriteLine("end=" + Value);
+            return 0;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref ParallelState.Active);
+        }
+    }
+}

@@ -20,6 +20,9 @@ RunesHela uses two code families:
 <a id="rhl_usage_aborted"></a>
 <a id="rhl_usage_unsupported_format"></a>
 <a id="rhl_usage_unknown_shell"></a>
+<a id="rhl_usage_unknown_mcp_client"></a>
+<a id="rhl_usage_conflicting_options"></a>
+<a id="rhl_mcp_config_invalid"></a>
 <a id="rhl_config_not_found"></a>
 <a id="rhl_config_invalid"></a>
 <a id="rhl_config_invalid_value"></a>
@@ -41,6 +44,9 @@ RunesHela uses two code families:
 | `RHL_USAGE_ABORTED` | 2 | Interactive confirmation was declined | Answering `n` at the prompt |
 | `RHL_USAGE_UNSUPPORTED_FORMAT` | 2 | Unknown `--format` value (`text`, `plain`, `json`, `ndjson`, `table` are accepted) | `--format yaml` |
 | `RHL_USAGE_UNKNOWN_SHELL` | 2 | Unknown completion shell | `completion bas` |
+| `RHL_USAGE_UNKNOWN_MCP_CLIENT` | 2 | Unknown `--client` value for `mcp --install` | `mcp --install --client nope` |
+| `RHL_USAGE_CONFLICTING_OPTIONS` | 2 | Two options cannot be combined | `mcp --stdio --install` |
+| `RHL_MCP_CONFIG_INVALID` | 3 | Existing MCP client configuration cannot be merged | Malformed `.mcp.json` or non-object root |
 | `RHL_CONFIG_NOT_FOUND` | 3 | Explicit configuration file does not exist | `--config missing.json` or `RHL_CONFIG` |
 | `RHL_CONFIG_INVALID` | 3 | Configuration file cannot be read or parsed | Malformed JSON, non-object root, non-scalar array |
 | `RHL_CONFIG_INVALID_VALUE` | 3 | Configuration value cannot be converted to the option type | `"count": "abc"` |

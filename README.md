@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.1.0 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.2.0 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -30,7 +30,8 @@ third-party dependencies, and the hot path is allocation-free.
   and ReadyToRun configurations; CI validates all of them.
 - **Agent-native contract.** Non-TTY behavior, structured errors with next steps,
   destructive-operation guards, stable exit codes, self-description, and a zero-dependency
-  MCP stdio server.
+  MCP server with protocol negotiation, concurrent cancellable tool calls, resources, and
+  one-command client install.
 - **Structured output built in.** Commands describe tables, records, or JSON once; `--format
   text|json|ndjson|table`, `--fields`, `--no-header`, and `--pretty` render it for humans,
   scripts, and agents without per-command formatting code.
@@ -110,7 +111,7 @@ Document comments (`<summary>` / `<example>`) require
 | JSON Schema | `app schema` | Configuration schema (JSON Schema 2020-12) |
 | Completions | `app completion bash\|zsh\|fish\|pwsh` | Static completion scripts; hidden `__complete` for dynamic candidates |
 | Documentation | `app docs`, `app man` | Markdown and roff generated from the model |
-| MCP | `app mcp --manifest`, `app mcp --stdio` | Tool manifest and JSON-RPC stdio server |
+| MCP | `app mcp --manifest`, `app mcp --stdio`, `app mcp --install` | Tool manifest with output schemas, concurrent JSON-RPC stdio server with resources and cancellation, client configuration installer |
 
 Reserved command names (`describe`, `schema`, `mcp`, `completion`, `docs`, `man`,
 `__complete`) are protected by diagnostic `RHL025`.
@@ -144,9 +145,33 @@ See [configuration and errors](docs/errors.md) for the full contract.
 - Destructive commands (`IsDestructive = true`) fail immediately without `--yes` when
   interactive input is unavailable; they never hang.
 - `describe` and `--help --json` expose the complete model for generation and repair.
-- `mcp --stdio` serves `initialize`, `tools/list`, and `tools/call` over JSON-RPC;
-  tool results carry stdout/stderr, `isError`, and `structuredContent.exitCode`.
+- `mcp --stdio` serves `initialize`, `tools/list`, `tools/call`, `resources/list`, and
+  `resources/read` over JSON-RPC; tool results carry stdout/stderr, `isError`, and
+  `structuredContent.exitCode`.
 - Errors include actionable next steps, so an agent can retry without guessing.
+
+---
+
+## MCP
+
+```text
+app mcp --manifest                 # tool manifest with input/output schemas
+app mcp --stdio                    # JSON-RPC 2.0 server over stdin/stdout
+app mcp --install                  # register in ./.mcp.json (Claude Code)
+app mcp --install --client cursor
+app mcp --install --client codex   # ~/.codex/config.toml
+app mcp --install --print          # print configuration without writing
+```
+
+- Negotiates MCP protocol versions `2025-06-18`, `2025-03-26`, and `2024-11-05`.
+- Runs tool calls concurrently with isolated stdout/stderr capture; `notifications/cancelled`
+  cancels in-flight calls through the handler's `CancellationToken`.
+- Exposes `outputSchema` for every tool and generated artifacts as resources:
+  `runeshela://describe`, `runeshela://docs`, `runeshela://schema`, `runeshela://help`.
+- `--install` merges into existing JSON/TOML configurations for `claude-code`,
+  `claude-desktop`, `cursor`, `vscode`, and `codex`.
+
+See the [MCP guide](docs/guide/mcp-and-agents.md).
 
 ---
 
@@ -205,7 +230,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.1.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.2.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor
@@ -222,6 +247,7 @@ See [CHANGELOG.md](CHANGELOG.md) and [release process](docs/release.md).
 |---|---|
 | [Quickstart](docs/quickstart.md) | Install, declare commands, configuration, MCP, AOT |
 | [Structured output](docs/guide/output.md) | `RunesHelaOutput`, formats, field projection, JSON writer |
+| [MCP and agents](docs/guide/mcp-and-agents.md) | Protocol negotiation, concurrent tools, cancellation, resources, client install |
 | [Research and opportunity analysis](docs/00-research-and-opportunity.md) | Competitive landscape, market gap, positioning |
 | [Product requirements](docs/01-product-requirements.md) | Goals, personas, requirements, non-functional targets |
 | [Technical design](docs/02-technical-design.md) | Packages, compile-time model, generator pipeline, runtime, artifacts |

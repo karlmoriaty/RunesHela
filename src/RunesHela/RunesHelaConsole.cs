@@ -47,16 +47,17 @@ public interface IInteractiveConsole : IConsole
 /// </summary>
 public static class RunesHelaConsole
 {
-    private static IConsole s_karl0 = SystemConsole.Instance;
-    private static IInteractiveConsole? s_karl1;
+    private static readonly AsyncLocal<IConsole?> s_karl0 = new();
+    private static readonly AsyncLocal<IInteractiveConsole?> s_karl1 = new();
 
     /// <summary>
     /// Gets or sets the console used by the runtime. Intended for tests and hosts.
+    /// The value is scoped to the current asynchronous flow so concurrent command invocations stay isolated.
     /// </summary>
     public static IConsole Current
     {
-        get => s_karl0;
-        set => s_karl0 = value ?? throw new ArgumentNullException(nameof(value));
+        get => s_karl0.Value ?? SystemConsole.Instance;
+        set => s_karl0.Value = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>
@@ -64,8 +65,19 @@ public static class RunesHelaConsole
     /// </summary>
     public static IInteractiveConsole? Interactive
     {
-        get => s_karl1 ??= SystemInteractiveConsole.Instance;
-        set => s_karl1 = value;
+        get
+        {
+            var interactive = s_karl1.Value;
+
+            if (interactive is null)
+            {
+                interactive = SystemInteractiveConsole.Instance;
+                s_karl1.Value = interactive;
+            }
+
+            return interactive;
+        }
+        set => s_karl1.Value = value;
     }
 
     private sealed class SystemConsole : IConsole

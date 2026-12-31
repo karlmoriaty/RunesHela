@@ -1026,24 +1026,28 @@ public sealed class CliBehaviorTests
 
         Assert.Equal(5, lines.Length);
 
-        using var missingRequired = JsonDocument.Parse(lines[0]);
-        var missingResult = missingRequired.RootElement.GetProperty("result");
+        var responses = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+
+        foreach (var line in lines)
+        {
+            using var document = JsonDocument.Parse(line);
+            var key = document.RootElement.TryGetProperty("id", out var id)
+                && id.ValueKind == JsonValueKind.Number
+                ? id.GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : "null";
+            responses[key] = document.RootElement.Clone();
+        }
+
+        var missingResult = responses["1"].GetProperty("result");
 
         Assert.True(missingResult.GetProperty("isError").GetBoolean());
         Assert.Contains("Missing required option '--environment'.", missingResult.GetProperty("content")[0].GetProperty("text").GetString());
         Assert.Equal(2, missingResult.GetProperty("structuredContent").GetProperty("exitCode").GetInt32());
 
-        using var unknownTool = JsonDocument.Parse(lines[1]);
-        Assert.Equal(-32602, unknownTool.RootElement.GetProperty("error").GetProperty("code").GetInt32());
-
-        using var unknownArgument = JsonDocument.Parse(lines[2]);
-        Assert.Equal(-32602, unknownArgument.RootElement.GetProperty("error").GetProperty("code").GetInt32());
-
-        using var unknownMethod = JsonDocument.Parse(lines[3]);
-        Assert.Equal(-32601, unknownMethod.RootElement.GetProperty("error").GetProperty("code").GetInt32());
-
-        using var parseError = JsonDocument.Parse(lines[4]);
-        Assert.Equal(-32700, parseError.RootElement.GetProperty("error").GetProperty("code").GetInt32());
+        Assert.Equal(-32602, responses["2"].GetProperty("error").GetProperty("code").GetInt32());
+        Assert.Equal(-32602, responses["3"].GetProperty("error").GetProperty("code").GetInt32());
+        Assert.Equal(-32601, responses["4"].GetProperty("error").GetProperty("code").GetInt32());
+        Assert.Equal(-32700, responses["null"].GetProperty("error").GetProperty("code").GetInt32());
     }
 
     private static async Task<string[]> RunMcpAsync(params string[] messages)

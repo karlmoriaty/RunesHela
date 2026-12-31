@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.1.0。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.2.0。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -23,7 +23,8 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 - **零分配热路径**：5 个选项的解析与绑定除命令实例外不产生分配。
 - **Native AOT 优先**：CI 验证 Native AOT、Trim、Single-file 与 ReadyToRun。
 - **Agent 原生契约**：非 TTY 行为、带下一步的结构化错误、破坏性守卫、稳定退出码、
-  自描述，以及零第三方依赖的 MCP stdio server。
+  自描述，以及零第三方依赖的 MCP server：协议协商、并发可取消的工具调用、资源暴露与
+  一条命令完成客户端安装。
 - **内置结构化输出**：命令只需描述一次表格、记录或 JSON，`--format text|json|ndjson|table`、
   `--fields`、`--no-header`、`--pretty` 即可分别为人类、脚本与 Agent 渲染，无需在每个命令里
   手写格式化代码。
@@ -103,7 +104,7 @@ app mcp --manifest
 | JSON Schema | `app schema` | 配置 Schema（JSON Schema 2020-12） |
 | 补全 | `app completion bash\|zsh\|fish\|pwsh` | 静态补全脚本；隐藏 `__complete` 提供动态候选 |
 | 文档 | `app docs`、`app man` | 由模型生成的 Markdown 与 roff |
-| MCP | `app mcp --manifest`、`app mcp --stdio` | 工具清单与 JSON-RPC stdio server |
+| MCP | `app mcp --manifest`、`app mcp --stdio`、`app mcp --install` | 带输出 Schema 的工具清单、支持资源与取消的并发 JSON-RPC stdio server、客户端配置安装器 |
 
 保留命令名（`describe`、`schema`、`mcp`、`completion`、`docs`、`man`、`__complete`）
 由诊断 `RHL025` 保护。
@@ -135,9 +136,32 @@ app mcp --manifest
 - 非 TTY 输出不含 ANSI；数据走 stdout，诊断走 stderr。
 - 破坏性命令（`IsDestructive = true`）在无交互输入且缺少 `--yes` 时立即失败，不会挂起。
 - `describe` 与 `--help --json` 暴露完整模型，供 Agent 生成与修复调用。
-- `mcp --stdio` 支持 `initialize`、`tools/list`、`tools/call`；结果包含 stdout/stderr、
-  `isError` 与 `structuredContent.exitCode`。
+- `mcp --stdio` 支持 `initialize`、`tools/list`、`tools/call`、`resources/list`、
+  `resources/read`；结果包含 stdout/stderr、`isError` 与 `structuredContent.exitCode`。
 - 错误包含可执行的下一步，Agent 无需猜测即可重试。
+
+---
+
+## MCP
+
+```text
+app mcp --manifest                 # 带输入/输出 Schema 的工具清单
+app mcp --stdio                    # 基于 stdin/stdout 的 JSON-RPC 2.0 server
+app mcp --install                  # 注册到 ./.mcp.json（Claude Code）
+app mcp --install --client cursor
+app mcp --install --client codex   # ~/.codex/config.toml
+app mcp --install --print          # 只打印配置，不写文件
+```
+
+- 协议版本协商：`2025-06-18`、`2025-03-26`、`2024-11-05`。
+- 工具调用在线程池并发执行，stdout/stderr 捕获相互隔离；`notifications/cancelled`
+  通过处理器的 `CancellationToken` 取消进行中的调用。
+- 每个工具暴露 `outputSchema`；生成产物同时作为资源暴露：`runeshela://describe`、
+  `runeshela://docs`、`runeshela://schema`、`runeshela://help`。
+- `--install` 合并已有 JSON/TOML 配置，支持 `claude-code`、`claude-desktop`、`cursor`、
+  `vscode`、`codex`。
+
+详见 [MCP 与 Agent 指南](docs/guide/mcp-and-agents.md)。
 
 ---
 
@@ -193,7 +217,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.1.0`。
+  大改动进第二位。当前版本为 `1.2.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。
@@ -208,6 +232,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 |---|---|
 | [Quickstart](docs/quickstart.md) | 安装、声明命令、配置、MCP、AOT |
 | [结构化输出](docs/guide/output.md) | `RunesHelaOutput`、格式、字段投影、JSON 写入器 |
+| [MCP 与 Agent](docs/guide/mcp-and-agents.md) | 协议协商、并发工具调用、取消、资源、客户端安装 |
 | [迁移指南](docs/migration.md) | 从 System.CommandLine、Spectre.Console.Cli、ConsoleAppFramework、手写 `Main` 迁移 |
 | [错误码](docs/errors.md) | 运行时 `RHL_*`、编译期 `RHLxxx`、退出码 |
 | [发布流程](docs/release.md) | 版本、可信发布、回滚、供应链 |

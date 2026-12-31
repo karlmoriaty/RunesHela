@@ -120,7 +120,9 @@ type class RunesHela.RunesHelaErrorCodes : System.Object []
   field System.String ConfigInvalidValue
   field System.String ConfigNotFound
   field System.String ConfirmationRequired
+  field System.String ConflictingOptions
   field System.String InvalidValue
+  field System.String McpConfigInvalid
   field System.String MissingRequired
   field System.String MissingValue
   field System.String NotImplemented
@@ -129,6 +131,7 @@ type class RunesHela.RunesHelaErrorCodes : System.Object []
   field System.String UnexpectedArgument
   field System.String UnexpectedError
   field System.String UnknownCommand
+  field System.String UnknownMcpClient
   field System.String UnknownOption
   field System.String UnknownShell
   field System.String UnsupportedFormat
@@ -139,8 +142,10 @@ type class RunesHela.RunesHelaErrors : System.Object []
   method Int32 ConfigInvalidValue(System.String, System.String, System.String, Boolean, System.String)
   method Int32 ConfigNotFound(System.String, Boolean, System.String)
   method Int32 ConfirmationRequired(System.String, Boolean)
+  method Int32 ConflictingOptions(System.String, System.String, System.String, Boolean)
   method Int32 InvalidArgumentValue(System.String, System.String, System.String, System.String, Boolean)
   method Int32 InvalidValue(System.String, System.String, System.String, System.String, Boolean)
+  method Int32 McpConfigInvalid(System.String, System.String, Boolean)
   method Int32 MissingRequiredArgument(System.String, System.String, Boolean)
   method Int32 MissingRequiredOption(System.String, System.String, System.String, Boolean)
   method Int32 MissingValue(System.String, System.String, Boolean)
@@ -150,6 +155,7 @@ type class RunesHela.RunesHelaErrors : System.Object []
   method Int32 Unexpected(System.Exception, Boolean, Boolean)
   method Int32 UnexpectedArgument(System.String, System.String, Boolean)
   method Int32 UnknownCommand(System.String, System.String, Boolean, System.String[])
+  method Int32 UnknownMcpClient(System.String, Boolean)
   method Int32 UnknownOption(System.String, System.String, Boolean, System.String[])
   method Int32 UnknownShell(System.String, Boolean)
   method Int32 UnknownSubcommand(System.String, System.String, Boolean, System.String[])
@@ -183,8 +189,12 @@ type class RunesHela.RunesHelaJsonWriter : System.Object []
   method RunesHela.RunesHelaJsonWriter Value(RunesHela.RunesHelaValue)
   method RunesHela.RunesHelaJsonWriter Value(System.Decimal)
   method RunesHela.RunesHelaJsonWriter Value(System.String)
+type class RunesHela.RunesHelaMcpInstaller : System.Object []
+  method Int32 Install(System.String, System.String, System.String, Boolean, Boolean)
 type class RunesHela.RunesHelaMcpServer : System.Object []
+  field System.String LatestProtocolVersion
   method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`2[System.String[],System.Int32])
+  method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`3[System.String[],System.Threading.CancellationToken,System.Threading.Tasks.ValueTask`1[System.Int32]], System.String, System.String, System.String, System.String)
 type class RunesHela.RunesHelaOutput : System.Object []
   method Void Configure(System.ReadOnlySpan`1[System.String])
   method Void WriteJson(System.Action`1[RunesHela.RunesHelaJsonWriter])

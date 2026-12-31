@@ -38,13 +38,33 @@ internal static class McpManifest
         builder.Name("description").Value(model.Description.Length == 0 ? node.Path : model.Description);
         builder.Name("inputSchema");
         AppendInputSchema(builder, node);
+        builder.Name("outputSchema");
+        AppendOutputSchema(builder);
         builder.Name("annotations").StartObject();
+        builder.Name("title").Value(node.Path);
         builder.Name("readOnlyHint").Value(false);
         builder.Name("destructiveHint").Value(model.IsDestructive);
         builder.Name("idempotentHint").Value(!model.IsDestructive);
         builder.Name("openWorldHint").Value(true);
         builder.EndObject();
         builder.Name("x-runeshela-path").Value(node.Path);
+        builder.EndObject();
+    }
+
+    private static void AppendOutputSchema(JsonBuilder builder)
+    {
+        builder.StartObject();
+        builder.Name("type").Value("object");
+        builder.Name("properties").StartObject();
+        builder.Name("exitCode").StartObject();
+        builder.Name("type").Value("integer");
+        builder.Name("description").Value("Process exit code.");
+        builder.EndObject();
+        builder.EndObject();
+        builder.Name("required").StartArray();
+        builder.Value("exitCode");
+        builder.EndArray();
+        builder.Name("additionalProperties").Value(false);
         builder.EndObject();
     }
 

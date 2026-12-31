@@ -38,6 +38,7 @@ internal static class Emitter
         AppendConst(builder, "ManRoff", ManRoff.Build(appName, roots));
         AppendConst(builder, "ConfigSchema", ConfigSchema.Build(appName, roots));
         AppendConst(builder, "McpManifest", McpManifest.Build(appName, roots));
+        AppendConst(builder, "McpHelpText", BuildMcpHelpText(appName));
 
         for (var i = 0; i < allNodes.Count; i++)
         {
@@ -709,12 +710,68 @@ internal static class Emitter
         builder.AppendLine("    private static ValueTask<int> RunMcp(ReadOnlySpan<string> args, global::System.IServiceProvider? services, CancellationToken cancellationToken, bool json)");
         builder.AppendLine("    {");
         builder.AppendLine("        var stdio = false;");
+        builder.AppendLine("        var install = false;");
+        builder.AppendLine("        var print = false;");
+        builder.AppendLine("        string? client = null;");
+        builder.AppendLine("        string? path = null;");
         builder.AppendLine();
         builder.AppendLine("        for (var i = 0; i < args.Length; i++)");
         builder.AppendLine("        {");
-        builder.AppendLine("            if (args[i] == \"--stdio\") { stdio = true; continue; }");
-        builder.AppendLine("            if (args[i] == \"--manifest\") continue;");
-        builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaErrors.UnknownOption(\"mcp\", args[i].TrimStart('-'), json));");
+        builder.AppendLine("            var arg = args[i];");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg == \"-h\" || arg == \"--help\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                global::RunesHela.RunesHelaConsole.Current.Out.WriteLine(McpHelpText);");
+        builder.AppendLine("                return new ValueTask<int>(0);");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--stdio\") { stdio = true; continue; }");
+        builder.AppendLine("            if (arg == \"--manifest\") continue;");
+        builder.AppendLine("            if (arg == \"--install\") { install = true; continue; }");
+        builder.AppendLine("            if (arg == \"--print\") { print = true; continue; }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--client\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"client\", json));");
+        builder.AppendLine("                client = args[++i];");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg.StartsWith(\"--client=\", StringComparison.Ordinal))");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (arg.Length == 9)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"client\", json));");
+        builder.AppendLine("                client = arg.Substring(9);");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--path\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"path\", json));");
+        builder.AppendLine("                path = args[++i];");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg.StartsWith(\"--path=\", StringComparison.Ordinal))");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (arg.Length == 7)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"path\", json));");
+        builder.AppendLine("                path = arg.Substring(7);");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaErrors.UnknownOption(\"mcp\", arg.TrimStart('-'), json));");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        if (!install && (print || client is not null || path is not null)) install = true;");
+        builder.AppendLine();
+        builder.AppendLine("        if (install)");
+        builder.AppendLine("        {");
+        builder.AppendLine("            if (stdio)");
+        builder.AppendLine("                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions(\"mcp\", \"stdio\", \"install\", json));");
+        builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json));");
         builder.AppendLine("        }");
         builder.AppendLine();
         builder.AppendLine("        if (stdio)");
@@ -725,7 +782,11 @@ internal static class Emitter
         builder.AppendLine("                global::RunesHela.RunesHelaApp.GetVersion(),");
         builder.AppendLine("                global::RunesHela.RunesHelaConsole.Interactive!.In,");
         builder.AppendLine("                global::RunesHela.RunesHelaConsole.Current.Out,");
-        builder.AppendLine("                toolArgs => RunRoot(toolArgs, services, cancellationToken).GetAwaiter().GetResult());");
+        builder.AppendLine("                (toolArgs, toolToken) => RunRoot(toolArgs, services, toolToken),");
+        builder.AppendLine("                DescribeJson,");
+        builder.AppendLine("                DocsMarkdown,");
+        builder.AppendLine("                ConfigSchema,");
+        builder.AppendLine("                RootHelpText);");
         builder.AppendLine("            return new ValueTask<int>(exitCode);");
         builder.AppendLine("        }");
         builder.AppendLine();
@@ -733,6 +794,23 @@ internal static class Emitter
         builder.AppendLine("        return new ValueTask<int>(0);");
         builder.AppendLine("    }");
         builder.AppendLine();
+    }
+
+    private static string BuildMcpHelpText(string appName)
+    {
+        return "Usage: " + appName + " mcp [--manifest] [--stdio]\n"
+            + "       " + appName + " mcp --install [--client <CLIENT>] [--path <FILE>] [--print]\n"
+            + "\n"
+            + "Serve this application as Model Context Protocol (MCP) tools.\n"
+            + "\n"
+            + "Options:\n"
+            + "      --manifest          Print the MCP tool manifest (default).\n"
+            + "      --stdio             Run the MCP JSON-RPC stdio server.\n"
+            + "      --install           Install this server in an MCP client configuration.\n"
+            + "      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n"
+            + "      --path <FILE>       Write to FILE instead of the client default path.\n"
+            + "      --print             Print the configuration without writing files.\n"
+            + "  -h, --help              Show help.";
     }
 
     private static void AppendWriteHelpers(StringBuilder builder, IReadOnlyList<CommandNode> nodes)

@@ -38,6 +38,15 @@ public static class RunesHelaErrorCodes
     /// <summary>A requested completion shell is not supported.</summary>
     public const string UnknownShell = "RHL_USAGE_UNKNOWN_SHELL";
 
+    /// <summary>An MCP client name is not supported.</summary>
+    public const string UnknownMcpClient = "RHL_USAGE_UNKNOWN_MCP_CLIENT";
+
+    /// <summary>Two options cannot be combined.</summary>
+    public const string ConflictingOptions = "RHL_USAGE_CONFLICTING_OPTIONS";
+
+    /// <summary>An existing MCP client configuration file cannot be updated.</summary>
+    public const string McpConfigInvalid = "RHL_MCP_CONFIG_INVALID";
+
     /// <summary>An explicitly requested configuration file does not exist.</summary>
     public const string ConfigNotFound = "RHL_CONFIG_NOT_FOUND";
 
