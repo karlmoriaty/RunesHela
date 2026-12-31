@@ -4,6 +4,25 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-31
+
+### Added
+
+- Response files: arguments starting with `@` are expanded from UTF-8 files before parsing,
+  with whitespace separation, double quoting, `\"`/`\\` escapes inside quotes, and `""` for
+  an empty argument. `@@token` passes a literal leading `@`; a bare `@` is passed through.
+- Nested response files expand recursively relative to the containing file; top-level
+  relative paths resolve against the current directory.
+- Security limits: nesting depth 8, 10,000 expanded arguments, and 1 MiB per file. Missing,
+  unreadable, circular, malformed, or oversized files fail with exit code `2` and the new
+  `RHL_USAGE_RESPONSE_FILE` error code (text and JSON envelopes).
+- `RunesHelaResponseFiles.TryExpand(args, out expanded, out error)` public API; the hot path
+  returns the original array unchanged when no response-file tokens are present.
+- Generated entry points expand response files before dispatch; MCP tool arguments are not
+  expanded.
+- Unit and integration tests for quoting, escapes, nesting, cycles, depth/argument limits,
+  literal `@`, missing files, and structured errors.
+
 ## [1.8.0] - 2026-12-31
 
 ### Added

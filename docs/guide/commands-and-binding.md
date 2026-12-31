@@ -92,6 +92,34 @@ never hangs. A destructive command without a confirmation option also raises dia
 `describe`, `schema`, `mcp`, `completion`, `docs`, `man`, and `__complete` are reserved and
 protected by diagnostic `RHL025`.
 
+## Response files
+
+Arguments starting with `@` are expanded from UTF-8 response files before parsing:
+
+```text
+app greet "Ada Lovelace" --count 2 --loud
+app @args.txt
+```
+
+`args.txt` contains the same tokens separated by spaces, tabs, or newlines:
+
+```text
+greet "Ada Lovelace" --count 2
+--loud
+```
+
+- Double quotes preserve whitespace; `\"` and `\\` escape a quote or backslash inside quotes.
+  `""` produces an empty argument.
+- Nested response files (`@inner.txt`) are expanded recursively and resolved relative to the
+  containing file; top-level relative paths resolve against the current directory.
+- `@@token` passes a literal argument starting with `@`; a bare `@` is passed through.
+- Limits: nesting depth 8, 10,000 expanded arguments, 1 MiB per file. Circular references,
+  missing or unreadable files, unterminated quotes, and limit violations fail with exit code
+  `2` and `RHL_USAGE_RESPONSE_FILE`.
+- A token such as `--option=@value` is not expanded; only whole tokens starting with `@` are.
+- Expansion happens once at the CLI entry point (`RunesHelaApp.RunAsync`); MCP tool arguments
+  are not expanded. `RunesHelaResponseFiles.TryExpand` exposes the same behavior for tests.
+
 ## Related
 
 - [Configuration](configuration.md)

@@ -54,7 +54,13 @@ internal static class __RunesHelaEntry
 
     public static ValueTask<int> RunAsync(string[] args, global::System.IServiceProvider? services, CancellationToken cancellationToken)
     {
-        return RunRoot(args.AsSpan(), services, cancellationToken);
+        if (!global::RunesHela.RunesHelaResponseFiles.TryExpand(args, out var expandedArgs, out var responseFileError))
+        {
+            var responseFileJson = global::RunesHela.RunesHelaOutputOptions.WantsJson(args);
+            return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ResponseFile(responseFileError ?? "Invalid response file.", responseFileJson));
+        }
+
+        return RunRoot(expandedArgs.AsSpan(), services, cancellationToken);
     }
 
     private static ValueTask<int> RunRoot(ReadOnlySpan<string> args, global::System.IServiceProvider? services, CancellationToken cancellationToken)

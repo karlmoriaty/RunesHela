@@ -192,7 +192,13 @@ internal static class Emitter
     {
         builder.AppendLine("    public static ValueTask<int> RunAsync(string[] args, global::System.IServiceProvider? services, CancellationToken cancellationToken)");
         builder.AppendLine("    {");
-        builder.AppendLine("        return RunRoot(args.AsSpan(), services, cancellationToken);");
+        builder.AppendLine("        if (!global::RunesHela.RunesHelaResponseFiles.TryExpand(args, out var expandedArgs, out var responseFileError))");
+        builder.AppendLine("        {");
+        builder.AppendLine("            var responseFileJson = global::RunesHela.RunesHelaOutputOptions.WantsJson(args);");
+        builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ResponseFile(responseFileError ?? \"Invalid response file.\", responseFileJson));");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        return RunRoot(expandedArgs.AsSpan(), services, cancellationToken);");
         builder.AppendLine("    }");
         builder.AppendLine();
         builder.AppendLine("    private static ValueTask<int> RunRoot(ReadOnlySpan<string> args, global::System.IServiceProvider? services, CancellationToken cancellationToken)");

@@ -44,6 +44,9 @@ public static class RunesHelaErrorCodes
     /// <summary>Two options cannot be combined.</summary>
     public const string ConflictingOptions = "RHL_USAGE_CONFLICTING_OPTIONS";
 
+    /// <summary>A response file is missing, unreadable, malformed, circular, or too large.</summary>
+    public const string ResponseFile = "RHL_USAGE_RESPONSE_FILE";
+
     /// <summary>An existing MCP client configuration file cannot be updated.</summary>
     public const string McpConfigInvalid = "RHL_MCP_CONFIG_INVALID";
 

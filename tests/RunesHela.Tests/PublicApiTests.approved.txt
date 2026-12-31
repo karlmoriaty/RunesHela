@@ -126,6 +126,7 @@ type class RunesHela.RunesHelaErrorCodes : System.Object []
   field System.String MissingRequired
   field System.String MissingValue
   field System.String NotImplemented
+  field System.String ResponseFile
   field System.String ServiceMissing
   field System.String ServicesMissing
   field System.String UnexpectedArgument
@@ -150,6 +151,7 @@ type class RunesHela.RunesHelaErrors : System.Object []
   method Int32 MissingRequiredOption(System.String, System.String, System.String, Boolean)
   method Int32 MissingValue(System.String, System.String, Boolean)
   method Int32 NotImplemented(System.String, Boolean)
+  method Int32 ResponseFile(System.String, Boolean)
   method Int32 ServiceMissing(System.String, System.String, Boolean)
   method Int32 ServicesMissing(System.String, Boolean)
   method Int32 Unexpected(System.Exception, Boolean, Boolean)
@@ -236,6 +238,8 @@ type class RunesHela.RunesHelaOutputOptions : System.Object []
   method Boolean WantsNoInput(System.ReadOnlySpan`1[System.String])
   method Boolean WantsVerbose(System.ReadOnlySpan`1[System.String])
   method Boolean WantsYes(System.ReadOnlySpan`1[System.String])
+type class RunesHela.RunesHelaResponseFiles : System.Object []
+  method Boolean TryExpand(System.String[], System.String[] ByRef, System.String ByRef)
 type struct RunesHela.RunesHelaValue : System.ValueType []
   method RunesHela.RunesHelaValue From(Boolean)
   method RunesHela.RunesHelaValue From(Double)

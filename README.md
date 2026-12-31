@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.8.0 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.9.0 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -122,6 +122,9 @@ Reserved command names (`describe`, `schema`, `mcp`, `completion`, `docs`, `man`
 
 - **Syntax:** `--opt=value`, `--opt value`, `-o value`, `-o=value`, boolean flags,
   `--no-flag`, `--` terminator, repeated and comma-separated arrays, negative positional numbers.
+- **Response files:** `@args.txt` expands UTF-8 token files (quotes, `\"`/`\\` escapes, nested
+  files relative to the containing file, `@@` for a literal `@`); limits are depth 8, 10,000
+  arguments, and 1 MiB per file, with `RHL_USAGE_RESPONSE_FILE` on failure.
 - **Types:** primitives, enums, `Guid`, `DateTime(Offset)`, `TimeSpan`, `Uri`,
   `FileInfo`, `DirectoryInfo`, arrays, nullable values, and `IParsable<T>`.
 - **Precedence:** CLI > environment > JSON configuration > property initializer.
@@ -246,7 +249,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.8.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.9.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor

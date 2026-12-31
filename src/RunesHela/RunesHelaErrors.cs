@@ -26,6 +26,7 @@ public static class RunesHelaErrors
     private const string UnknownShellDocs = DocsBase + "rhl_usage_unknown_shell";
     private const string UnknownMcpClientDocs = DocsBase + "rhl_usage_unknown_mcp_client";
     private const string ConflictingOptionsDocs = DocsBase + "rhl_usage_conflicting_options";
+    private const string ResponseFileDocs = DocsBase + "rhl_usage_response_file";
     private const string McpConfigInvalidDocs = DocsBase + "rhl_mcp_config_invalid";
     private const string UnexpectedErrorDocs = DocsBase + "rhl_internal_unexpected";
 
@@ -574,6 +575,31 @@ public static class RunesHelaErrors
     }
 
     /// <summary>
+    /// Writes an error for an invalid response file.
+    /// </summary>
+    /// <param name="detail">A description of the problem.</param>
+    /// <param name="json">Whether to write JSON.</param>
+    /// <returns>The exit code.</returns>
+    public static int ResponseFile(string detail, bool json)
+    {
+        return Write(
+            new RunesHelaError
+            {
+                Code = RunesHelaErrorCodes.ResponseFile,
+                Message = "Invalid response file.",
+                Hint = detail,
+                ExitCode = RunesHelaExitCode.Usage,
+                DocsUrl = DocsUrl(RunesHelaErrorCodes.ResponseFile),
+                NextSteps = new[]
+                {
+                    "Fix the response file and re-run.",
+                    "Use '@@' to pass a literal argument that starts with '@'.",
+                },
+            },
+            json);
+    }
+
+    /// <summary>
     /// Writes an error for an MCP client configuration file that cannot be updated.
     /// </summary>
     /// <param name="path">The configuration file path.</param>
@@ -648,6 +674,7 @@ public static class RunesHelaErrors
             RunesHelaErrorCodes.UnknownShell => UnknownShellDocs,
             RunesHelaErrorCodes.UnknownMcpClient => UnknownMcpClientDocs,
             RunesHelaErrorCodes.ConflictingOptions => ConflictingOptionsDocs,
+            RunesHelaErrorCodes.ResponseFile => ResponseFileDocs,
             RunesHelaErrorCodes.McpConfigInvalid => McpConfigInvalidDocs,
             RunesHelaErrorCodes.UnexpectedError => UnexpectedErrorDocs,
             _ => DocsBase,

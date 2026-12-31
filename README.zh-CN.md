@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.8.0。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.9.0。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -115,6 +115,9 @@ app mcp --manifest
 
 - **语法**：`--opt=value`、`--opt value`、`-o value`、`-o=value`、布尔旗标、
   `--no-flag`、`--` 终止符、重复/逗号分隔数组、负数位置参数。
+- **响应文件**：`@args.txt` 展开 UTF-8 参数文件（引号、`\"`/`\\` 转义、嵌套文件相对所在文件解析、
+  `@@` 传字面量 `@`）；限制为嵌套深度 8、10000 个参数、单文件 1 MiB，失败返回
+  `RHL_USAGE_RESPONSE_FILE`（退出码 2）。
 - **类型**：基元、枚举、`Guid`、`DateTime(Offset)`、`TimeSpan`、`Uri`、`FileInfo`、
   `DirectoryInfo`、数组、可空、`IParsable<T>`。
 - **优先级**：CLI > 环境变量 > JSON 配置 > 属性初始化器。
@@ -231,7 +234,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.8.0`。
+  大改动进第二位。当前版本为 `1.9.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。
