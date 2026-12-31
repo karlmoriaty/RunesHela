@@ -21,7 +21,7 @@ internal static class __RunesHelaEntry
     private const string ManRoff = ".TH \"TESTASSEMBLY\" \"1\" \"\" \"TestAssembly\" \"TestAssembly Manual\"\n.SH NAME\nTestAssembly \\- command-line application\n.SH SYNOPSIS\n.B TestAssembly\n[\\fIcommand\\fR] [\\fIoptions\\fR]\n.SH COMMANDS\n.TP\n.B remote\nManage remotes.\n.TP\n.B remote add\nAdd a remote.\n";
     private const string ConfigSchema = "{\"schemaVersion\":\"1.0\",\"kind\":\"config\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"TestAssembly.config.schema.json\",\"title\":\"TestAssembly configuration\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{}}";
     private const string McpManifest = "{\"schemaVersion\":\"1.0\",\"kind\":\"mcp\",\"application\":\"TestAssembly\",\"tools\":[{\"name\":\"remote_add\",\"description\":\"Add a remote.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"required\":[],\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"exitCode\":{\"type\":\"integer\",\"description\":\"Process exit code.\"}},\"required\":[\"exitCode\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"remote add\",\"readOnlyHint\":false,\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":true},\"x-runeshela-path\":\"remote add\"}]}";
-    private const string McpHelpText = "Usage: TestAssembly mcp [--manifest] [--stdio]\n       TestAssembly mcp --install [--client <CLIENT>] [--path <FILE>] [--print]\n\nServe this application as Model Context Protocol (MCP) tools.\n\nOptions:\n      --manifest          Print the MCP tool manifest (default).\n      --stdio             Run the MCP JSON-RPC stdio server.\n      --install           Install this server in an MCP client configuration.\n      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n      --path <FILE>       Write to FILE instead of the client default path.\n      --print             Print the configuration without writing files.\n  -h, --help              Show help.";
+    private const string McpHelpText = "Usage: TestAssembly mcp [--manifest] [--stdio]\n       TestAssembly mcp --http [--host <HOST>] [--port <PORT>]\n       TestAssembly mcp --install [--client <CLIENT>] [--path <FILE>] [--print]\n\nServe this application as Model Context Protocol (MCP) tools.\n\nOptions:\n      --manifest          Print the MCP tool manifest (default).\n      --stdio             Run the MCP JSON-RPC stdio server.\n      --http              Run the MCP Streamable HTTP server at /mcp.\n      --host <HOST>       HTTP bind address (default: 127.0.0.1).\n      --port <PORT>       HTTP port (default: 3000; 0 picks a free port).\n      --install           Install this server in an MCP client configuration.\n      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n      --path <FILE>       Write to FILE instead of the client default path.\n      --print             Print the configuration without writing files.\n  -h, --help              Show help.";
     private const string HelpText0 = "Usage: TestAssembly remote [command] [options]\n\nManage remotes.\n\nCommands:\n  add  Add a remote.\n\nOptions:\n      --config <PATH>    Read configuration from PATH.\n      --format <FORMAT>  Output format: text, plain, json, ndjson, table.\n      --fields <FIELDS>  Select and order output fields, comma-separated.\n      --no-header        Omit table headers.\n      --pretty           Pretty-print JSON output.\n  -h, --help             Show help.\n\nExit codes:\n  0  Success\n  1  Failure\n  2  Usage error";
     private const string HelpJson0 = "{\"schemaVersion\":\"1.0\",\"kind\":\"command\",\"name\":\"remote\",\"path\":\"remote\",\"description\":\"Manage remotes.\",\"aliases\":[],\"hidden\":false,\"destructive\":false,\"arguments\":[],\"options\":[{\"name\":\"config\",\"short\":null,\"aliases\":[],\"type\":\"string\",\"valueName\":\"PATH\",\"flag\":false,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":\"RHL_CONFIG\",\"secret\":false,\"hidden\":false,\"description\":\"Read configuration from PATH.\"},{\"name\":\"format\",\"short\":null,\"aliases\":[],\"type\":\"string\",\"valueName\":\"FORMAT\",\"flag\":false,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Output format: text, plain, json, ndjson, table.\"},{\"name\":\"fields\",\"short\":null,\"aliases\":[],\"type\":\"string\",\"valueName\":\"FIELDS\",\"flag\":false,\"negatable\":false,\"repeatable\":true,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Select and order output fields, comma-separated.\"},{\"name\":\"no-header\",\"short\":null,\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Omit table headers.\"},{\"name\":\"pretty\",\"short\":null,\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Pretty-print JSON output.\"},{\"name\":\"help\",\"short\":\"h\",\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Show help.\"}],\"commands\":[{\"name\":\"add\",\"aliases\":[],\"description\":\"Add a remote.\",\"hidden\":false}],\"examples\":[],\"exitCodes\":[{\"code\":0,\"description\":\"Success\"},{\"code\":1,\"description\":\"Failure\"},{\"code\":2,\"description\":\"Usage error\"}]}";
     private const string HelpText1 = "Usage: TestAssembly remote add [options]\n\nAdd a remote.\n\nOptions:\n      --config <PATH>    Read configuration from PATH.\n      --format <FORMAT>  Output format: text, plain, json, ndjson, table.\n      --fields <FIELDS>  Select and order output fields, comma-separated.\n      --no-header        Omit table headers.\n      --pretty           Pretty-print JSON output.\n  -h, --help             Show help.\n\nExit codes:\n  0  Success\n  1  Failure\n  2  Usage error";
@@ -383,8 +383,13 @@ internal static class __RunesHelaEntry
     private static ValueTask<int> RunMcp(ReadOnlySpan<string> args, global::System.IServiceProvider? services, CancellationToken cancellationToken, bool json)
     {
         var stdio = false;
+        var http = false;
         var install = false;
         var print = false;
+        var host = "127.0.0.1";
+        var port = 3000;
+        var hostSet = false;
+        var portSet = false;
         string? client = null;
         string? path = null;
 
@@ -400,8 +405,51 @@ internal static class __RunesHelaEntry
 
             if (arg == "--stdio") { stdio = true; continue; }
             if (arg == "--manifest") continue;
+            if (arg == "--http") { http = true; continue; }
             if (arg == "--install") { install = true; continue; }
             if (arg == "--print") { print = true; continue; }
+
+            if (arg == "--host")
+            {
+                if (i + 1 >= args.Length || args[i + 1].Length == 0)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue("mcp", "host", json));
+                host = args[++i];
+                hostSet = true;
+                continue;
+            }
+
+            if (arg.StartsWith("--host=", StringComparison.Ordinal))
+            {
+                if (arg.Length == 7)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue("mcp", "host", json));
+                host = arg.Substring(7);
+                hostSet = true;
+                continue;
+            }
+
+            if (arg == "--port")
+            {
+                if (i + 1 >= args.Length || args[i + 1].Length == 0)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue("mcp", "port", json));
+                var portRaw = args[++i];
+                if (!int.TryParse(portRaw, global::System.Globalization.NumberStyles.None, global::System.Globalization.CultureInfo.InvariantCulture, out var parsedPort) || parsedPort < 0 || parsedPort > 65535)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue("mcp", "port", portRaw, "a port between 0 and 65535", json));
+                port = parsedPort;
+                portSet = true;
+                continue;
+            }
+
+            if (arg.StartsWith("--port=", StringComparison.Ordinal))
+            {
+                if (arg.Length == 7)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue("mcp", "port", json));
+                var portRaw = arg.Substring(7);
+                if (!int.TryParse(portRaw, global::System.Globalization.NumberStyles.None, global::System.Globalization.CultureInfo.InvariantCulture, out var parsedPort) || parsedPort < 0 || parsedPort > 65535)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue("mcp", "port", portRaw, "a port between 0 and 65535", json));
+                port = parsedPort;
+                portSet = true;
+                continue;
+            }
 
             if (arg == "--client")
             {
@@ -438,13 +486,35 @@ internal static class __RunesHelaEntry
             return new ValueTask<int>(global::RunesHela.RunesHelaErrors.UnknownOption("mcp", arg.TrimStart('-'), json));
         }
 
+        if (hostSet || portSet) http = true;
         if (!install && (print || client is not null || path is not null)) install = true;
 
         if (install)
         {
             if (stdio)
                 return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions("mcp", "stdio", "install", json));
+            if (http)
+                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions("mcp", "http", "install", json));
             return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json));
+        }
+
+        if (http)
+        {
+            if (stdio)
+                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions("mcp", "stdio", "http", json));
+            var exitCode = global::RunesHela.RunesHelaMcpServer.RunHttp(
+                McpManifest,
+                AppName,
+                global::RunesHela.RunesHelaApp.GetVersion(),
+                host,
+                port,
+                (toolArgs, toolToken) => RunRoot(toolArgs, services, toolToken),
+                DescribeJson,
+                DocsMarkdown,
+                ConfigSchema,
+                RootHelpText,
+                cancellationToken);
+            return new ValueTask<int>(exitCode);
         }
 
         if (stdio)

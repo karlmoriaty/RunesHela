@@ -366,6 +366,7 @@ public sealed class TracedCommand
 
 public static class SlowState
 {
+    public static volatile bool Started;
     public static volatile bool Canceled;
 }
 
@@ -381,6 +382,8 @@ public sealed class SlowCommand
 
     public async Task<int> RunAsync()
     {
+        SlowState.Started = true;
+
         try
         {
             await Task.Delay(Timeout.Infinite, _cancellationToken);

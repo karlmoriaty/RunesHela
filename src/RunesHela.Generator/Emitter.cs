@@ -710,8 +710,13 @@ internal static class Emitter
         builder.AppendLine("    private static ValueTask<int> RunMcp(ReadOnlySpan<string> args, global::System.IServiceProvider? services, CancellationToken cancellationToken, bool json)");
         builder.AppendLine("    {");
         builder.AppendLine("        var stdio = false;");
+        builder.AppendLine("        var http = false;");
         builder.AppendLine("        var install = false;");
         builder.AppendLine("        var print = false;");
+        builder.AppendLine("        var host = \"127.0.0.1\";");
+        builder.AppendLine("        var port = 3000;");
+        builder.AppendLine("        var hostSet = false;");
+        builder.AppendLine("        var portSet = false;");
         builder.AppendLine("        string? client = null;");
         builder.AppendLine("        string? path = null;");
         builder.AppendLine();
@@ -727,8 +732,51 @@ internal static class Emitter
         builder.AppendLine();
         builder.AppendLine("            if (arg == \"--stdio\") { stdio = true; continue; }");
         builder.AppendLine("            if (arg == \"--manifest\") continue;");
+        builder.AppendLine("            if (arg == \"--http\") { http = true; continue; }");
         builder.AppendLine("            if (arg == \"--install\") { install = true; continue; }");
         builder.AppendLine("            if (arg == \"--print\") { print = true; continue; }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--host\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"host\", json));");
+        builder.AppendLine("                host = args[++i];");
+        builder.AppendLine("                hostSet = true;");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg.StartsWith(\"--host=\", StringComparison.Ordinal))");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (arg.Length == 7)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"host\", json));");
+        builder.AppendLine("                host = arg.Substring(7);");
+        builder.AppendLine("                hostSet = true;");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--port\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"port\", json));");
+        builder.AppendLine("                var portRaw = args[++i];");
+        builder.AppendLine("                if (!int.TryParse(portRaw, global::System.Globalization.NumberStyles.None, global::System.Globalization.CultureInfo.InvariantCulture, out var parsedPort) || parsedPort < 0 || parsedPort > 65535)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue(\"mcp\", \"port\", portRaw, \"a port between 0 and 65535\", json));");
+        builder.AppendLine("                port = parsedPort;");
+        builder.AppendLine("                portSet = true;");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg.StartsWith(\"--port=\", StringComparison.Ordinal))");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (arg.Length == 7)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"port\", json));");
+        builder.AppendLine("                var portRaw = arg.Substring(7);");
+        builder.AppendLine("                if (!int.TryParse(portRaw, global::System.Globalization.NumberStyles.None, global::System.Globalization.CultureInfo.InvariantCulture, out var parsedPort) || parsedPort < 0 || parsedPort > 65535)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue(\"mcp\", \"port\", portRaw, \"a port between 0 and 65535\", json));");
+        builder.AppendLine("                port = parsedPort;");
+        builder.AppendLine("                portSet = true;");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
         builder.AppendLine();
         builder.AppendLine("            if (arg == \"--client\")");
         builder.AppendLine("            {");
@@ -765,13 +813,35 @@ internal static class Emitter
         builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaErrors.UnknownOption(\"mcp\", arg.TrimStart('-'), json));");
         builder.AppendLine("        }");
         builder.AppendLine();
+        builder.AppendLine("        if (hostSet || portSet) http = true;");
         builder.AppendLine("        if (!install && (print || client is not null || path is not null)) install = true;");
         builder.AppendLine();
         builder.AppendLine("        if (install)");
         builder.AppendLine("        {");
         builder.AppendLine("            if (stdio)");
         builder.AppendLine("                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions(\"mcp\", \"stdio\", \"install\", json));");
+        builder.AppendLine("            if (http)");
+        builder.AppendLine("                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions(\"mcp\", \"http\", \"install\", json));");
         builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json));");
+        builder.AppendLine("        }");
+        builder.AppendLine();
+        builder.AppendLine("        if (http)");
+        builder.AppendLine("        {");
+        builder.AppendLine("            if (stdio)");
+        builder.AppendLine("                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions(\"mcp\", \"stdio\", \"http\", json));");
+        builder.AppendLine("            var exitCode = global::RunesHela.RunesHelaMcpServer.RunHttp(");
+        builder.AppendLine("                McpManifest,");
+        builder.AppendLine("                AppName,");
+        builder.AppendLine("                global::RunesHela.RunesHelaApp.GetVersion(),");
+        builder.AppendLine("                host,");
+        builder.AppendLine("                port,");
+        builder.AppendLine("                (toolArgs, toolToken) => RunRoot(toolArgs, services, toolToken),");
+        builder.AppendLine("                DescribeJson,");
+        builder.AppendLine("                DocsMarkdown,");
+        builder.AppendLine("                ConfigSchema,");
+        builder.AppendLine("                RootHelpText,");
+        builder.AppendLine("                cancellationToken);");
+        builder.AppendLine("            return new ValueTask<int>(exitCode);");
         builder.AppendLine("        }");
         builder.AppendLine();
         builder.AppendLine("        if (stdio)");
@@ -799,6 +869,7 @@ internal static class Emitter
     private static string BuildMcpHelpText(string appName)
     {
         return "Usage: " + appName + " mcp [--manifest] [--stdio]\n"
+            + "       " + appName + " mcp --http [--host <HOST>] [--port <PORT>]\n"
             + "       " + appName + " mcp --install [--client <CLIENT>] [--path <FILE>] [--print]\n"
             + "\n"
             + "Serve this application as Model Context Protocol (MCP) tools.\n"
@@ -806,6 +877,9 @@ internal static class Emitter
             + "Options:\n"
             + "      --manifest          Print the MCP tool manifest (default).\n"
             + "      --stdio             Run the MCP JSON-RPC stdio server.\n"
+            + "      --http              Run the MCP Streamable HTTP server at /mcp.\n"
+            + "      --host <HOST>       HTTP bind address (default: 127.0.0.1).\n"
+            + "      --port <PORT>       HTTP port (default: 3000; 0 picks a free port).\n"
             + "      --install           Install this server in an MCP client configuration.\n"
             + "      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n"
             + "      --path <FILE>       Write to FILE instead of the client default path.\n"

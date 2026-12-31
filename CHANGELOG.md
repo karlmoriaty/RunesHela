@@ -4,6 +4,28 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-31
+
+### Added
+
+- MCP Streamable HTTP transport: `mcp --http [--host <HOST>] [--port <PORT>]`
+  (default `127.0.0.1:3000`, endpoint `/mcp` with `/` as an alias), implemented with
+  `TcpListener` and no third-party dependencies.
+- HTTP sessions: `initialize` returns an `Mcp-Session-Id` header; requests with that
+  header are tracked, unknown sessions return `404`, and `DELETE /mcp` terminates a
+  session (`204`) while cancelling its pending tool calls.
+- Request validation: loopback-only `Origin`, `MCP-Protocol-Version`, `Content-Type`,
+  and `Accept`; chunked request bodies; 8 MB body limit; JSON-RPC responses with
+  `application/json`; notifications return `202 Accepted`.
+- `GET /mcp` returns `405 Method Not Allowed` with `Allow: POST, DELETE`.
+- Cancelled HTTP tool calls complete the pending HTTP request with `202` and no
+  JSON-RPC response.
+- Public API: `RunesHelaMcpServer.RunHttp(...)`.
+- `mcp --host` and `--port` imply `--http`; `mcp --help` documents the HTTP options;
+  invalid ports and `--http` conflicts produce structured usage errors.
+- HTTP integration tests covering sessions, negotiation, header validation, chunked
+  bodies, concurrent isolated calls, and cancellation.
+
 ## [1.2.0] - 2026-12-31
 
 ### Added

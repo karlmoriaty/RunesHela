@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.2.0 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.3.0 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -30,8 +30,8 @@ third-party dependencies, and the hot path is allocation-free.
   and ReadyToRun configurations; CI validates all of them.
 - **Agent-native contract.** Non-TTY behavior, structured errors with next steps,
   destructive-operation guards, stable exit codes, self-description, and a zero-dependency
-  MCP server with protocol negotiation, concurrent cancellable tool calls, resources, and
-  one-command client install.
+  MCP server with stdio and Streamable HTTP transports, protocol negotiation, concurrent
+  cancellable tool calls, resources, and one-command client install.
 - **Structured output built in.** Commands describe tables, records, or JSON once; `--format
   text|json|ndjson|table`, `--fields`, `--no-header`, and `--pretty` render it for humans,
   scripts, and agents without per-command formatting code.
@@ -111,7 +111,7 @@ Document comments (`<summary>` / `<example>`) require
 | JSON Schema | `app schema` | Configuration schema (JSON Schema 2020-12) |
 | Completions | `app completion bash\|zsh\|fish\|pwsh` | Static completion scripts; hidden `__complete` for dynamic candidates |
 | Documentation | `app docs`, `app man` | Markdown and roff generated from the model |
-| MCP | `app mcp --manifest`, `app mcp --stdio`, `app mcp --install` | Tool manifest with output schemas, concurrent JSON-RPC stdio server with resources and cancellation, client configuration installer |
+| MCP | `app mcp --manifest`, `app mcp --stdio`, `app mcp --http`, `app mcp --install` | Tool manifest with output schemas, concurrent JSON-RPC stdio and Streamable HTTP servers with resources and cancellation, client configuration installer |
 
 Reserved command names (`describe`, `schema`, `mcp`, `completion`, `docs`, `man`,
 `__complete`) are protected by diagnostic `RHL025`.
@@ -157,6 +157,8 @@ See [configuration and errors](docs/errors.md) for the full contract.
 ```text
 app mcp --manifest                 # tool manifest with input/output schemas
 app mcp --stdio                    # JSON-RPC 2.0 server over stdin/stdout
+app mcp --http                     # Streamable HTTP server at http://127.0.0.1:3000/mcp
+app mcp --http --host 0.0.0.0 --port 8080
 app mcp --install                  # register in ./.mcp.json (Claude Code)
 app mcp --install --client cursor
 app mcp --install --client codex   # ~/.codex/config.toml
@@ -164,6 +166,9 @@ app mcp --install --print          # print configuration without writing
 ```
 
 - Negotiates MCP protocol versions `2025-06-18`, `2025-03-26`, and `2024-11-05`.
+- stdio and Streamable HTTP transports: the HTTP endpoint supports sessions
+  (`Mcp-Session-Id`), `DELETE` termination, `MCP-Protocol-Version` and `Origin`
+  validation, chunked request bodies, and JSON responses.
 - Runs tool calls concurrently with isolated stdout/stderr capture; `notifications/cancelled`
   cancels in-flight calls through the handler's `CancellationToken`.
 - Exposes `outputSchema` for every tool and generated artifacts as resources:
@@ -230,7 +235,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.2.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.3.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor

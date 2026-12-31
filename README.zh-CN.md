@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.2.0。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.3.0。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -23,8 +23,8 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 - **零分配热路径**：5 个选项的解析与绑定除命令实例外不产生分配。
 - **Native AOT 优先**：CI 验证 Native AOT、Trim、Single-file 与 ReadyToRun。
 - **Agent 原生契约**：非 TTY 行为、带下一步的结构化错误、破坏性守卫、稳定退出码、
-  自描述，以及零第三方依赖的 MCP server：协议协商、并发可取消的工具调用、资源暴露与
-  一条命令完成客户端安装。
+  自描述，以及零第三方依赖的 MCP server：stdio 与 Streamable HTTP 传输、协议协商、
+  并发可取消的工具调用、资源暴露与一条命令完成客户端安装。
 - **内置结构化输出**：命令只需描述一次表格、记录或 JSON，`--format text|json|ndjson|table`、
   `--fields`、`--no-header`、`--pretty` 即可分别为人类、脚本与 Agent 渲染，无需在每个命令里
   手写格式化代码。
@@ -104,7 +104,7 @@ app mcp --manifest
 | JSON Schema | `app schema` | 配置 Schema（JSON Schema 2020-12） |
 | 补全 | `app completion bash\|zsh\|fish\|pwsh` | 静态补全脚本；隐藏 `__complete` 提供动态候选 |
 | 文档 | `app docs`、`app man` | 由模型生成的 Markdown 与 roff |
-| MCP | `app mcp --manifest`、`app mcp --stdio`、`app mcp --install` | 带输出 Schema 的工具清单、支持资源与取消的并发 JSON-RPC stdio server、客户端配置安装器 |
+| MCP | `app mcp --manifest`、`app mcp --stdio`、`app mcp --http`、`app mcp --install` | 带输出 Schema 的工具清单、支持资源与取消的并发 JSON-RPC stdio 与 Streamable HTTP server、客户端配置安装器 |
 
 保留命令名（`describe`、`schema`、`mcp`、`completion`、`docs`、`man`、`__complete`）
 由诊断 `RHL025` 保护。
@@ -147,6 +147,8 @@ app mcp --manifest
 ```text
 app mcp --manifest                 # 带输入/输出 Schema 的工具清单
 app mcp --stdio                    # 基于 stdin/stdout 的 JSON-RPC 2.0 server
+app mcp --http                     # Streamable HTTP server：http://127.0.0.1:3000/mcp
+app mcp --http --host 0.0.0.0 --port 8080
 app mcp --install                  # 注册到 ./.mcp.json（Claude Code）
 app mcp --install --client cursor
 app mcp --install --client codex   # ~/.codex/config.toml
@@ -154,6 +156,8 @@ app mcp --install --print          # 只打印配置，不写文件
 ```
 
 - 协议版本协商：`2025-06-18`、`2025-03-26`、`2024-11-05`。
+- stdio 与 Streamable HTTP 传输：HTTP 端点支持会话（`Mcp-Session-Id`）、`DELETE` 终止、
+  `MCP-Protocol-Version` 与 `Origin` 校验、chunked 请求体与 JSON 响应。
 - 工具调用在线程池并发执行，stdout/stderr 捕获相互隔离；`notifications/cancelled`
   通过处理器的 `CancellationToken` 取消进行中的调用。
 - 每个工具暴露 `outputSchema`；生成产物同时作为资源暴露：`runeshela://describe`、
@@ -217,7 +221,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.2.0`。
+  大改动进第二位。当前版本为 `1.3.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。

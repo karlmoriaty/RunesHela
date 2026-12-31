@@ -42,7 +42,8 @@ internal static class Cli
         IServiceProvider? services = null,
         bool ansi = false,
         string? input = null,
-        bool inputRedirected = true)
+        bool inputRedirected = true,
+        CancellationToken cancellationToken = default)
     {
         var output = new StringWriter();
         var error = new StringWriter();
@@ -52,20 +53,21 @@ internal static class Cli
             IsInputRedirected = inputRedirected,
         };
 
-        var exitCode = await RunWithConsoleAsync(args, console, services).ConfigureAwait(false);
+        var exitCode = await RunWithConsoleAsync(args, console, services, cancellationToken).ConfigureAwait(false);
         return new CliResult(exitCode, output.ToString(), error.ToString());
     }
 
     public static Task<int> RunWithOutputAsync(string[] args, TextWriter output)
     {
         var console = new TestConsole(output, new StringWriter());
-        return RunWithConsoleAsync(args, console, services: null);
+        return RunWithConsoleAsync(args, console, services: null, CancellationToken.None);
     }
 
     private static async Task<int> RunWithConsoleAsync(
         string[] args,
         TestConsole console,
-        IServiceProvider? services)
+        IServiceProvider? services,
+        CancellationToken cancellationToken)
     {
         var previousConsole = RunesHelaConsole.Current;
         var previousInteractive = RunesHelaConsole.Interactive;
@@ -80,8 +82,8 @@ internal static class Cli
         try
         {
             return services is null
-                ? await RunesHelaApp.RunAsync(args).ConfigureAwait(false)
-                : await RunesHelaApp.RunAsync(args, services).ConfigureAwait(false);
+                ? await RunesHelaApp.RunAsync(args, cancellationToken).ConfigureAwait(false)
+                : await RunesHelaApp.RunAsync(args, services, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

@@ -83,6 +83,59 @@ public static class RunesHelaMcpServer
             .GetResult();
     }
 
+    /// <summary>
+    /// Runs the MCP Streamable HTTP transport until the token is cancelled or Ctrl+C is pressed.
+    /// The server exposes a single endpoint at <c>/mcp</c> (and <c>/</c>) accepting JSON-RPC
+    /// over HTTP POST, optional <c>Mcp-Session-Id</c> sessions, and cancellation notifications.
+    /// </summary>
+    /// <param name="manifestJson">The generated MCP manifest.</param>
+    /// <param name="appName">The application name reported during initialization.</param>
+    /// <param name="version">The application version reported during initialization.</param>
+    /// <param name="host">The bind address, such as <c>127.0.0.1</c> or <c>localhost</c>.</param>
+    /// <param name="port">The TCP port; <c>0</c> selects an ephemeral port.</param>
+    /// <param name="invoke">Executes command-line arguments with a cancellation token and returns the exit code.</param>
+    /// <param name="describeJson">The generated <c>describe</c> document exposed as a resource, or <see langword="null"/>.</param>
+    /// <param name="docsMarkdown">The generated Markdown documentation exposed as a resource, or <see langword="null"/>.</param>
+    /// <param name="configSchema">The generated configuration JSON Schema exposed as a resource, or <see langword="null"/>.</param>
+    /// <param name="helpText">The root help text exposed as a resource, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">A token used to stop the server.</param>
+    /// <returns><c>0</c> after a clean shutdown.</returns>
+    public static int RunHttp(
+        string manifestJson,
+        string appName,
+        string version,
+        string host,
+        int port,
+        Func<string[], CancellationToken, ValueTask<int>> invoke,
+        string? describeJson = null,
+        string? docsMarkdown = null,
+        string? configSchema = null,
+        string? helpText = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(manifestJson);
+        ArgumentNullException.ThrowIfNull(appName);
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(invoke);
+
+        if (port < 0 || port > 65535)
+        {
+            throw new ArgumentOutOfRangeException(nameof(port));
+        }
+
+        var resources = BuildResources(describeJson, docsMarkdown, configSchema, helpText);
+        return RunesHelaMcpHttpServer.Run(
+            manifestJson,
+            appName,
+            version,
+            host,
+            port,
+            invoke,
+            resources,
+            cancellationToken);
+    }
+
     private static async Task<int> RunCoreAsync(
         string manifestJson,
         string appName,
@@ -190,7 +243,9 @@ public static class RunesHelaMcpServer
             case "initialize":
                 if (id is not null)
                 {
-                    context.Write(Result(id, BuildInitializeResult(context, root)));
+                    context.Write(Result(
+                        id,
+                        BuildInitializeResult(context.AppName, context.Version, context.Resources, root)));
                 }
 
                 return;
@@ -256,7 +311,7 @@ public static class RunesHelaMcpServer
             case "resources/read":
                 if (id is not null)
                 {
-                    HandleResourceRead(id, root, context);
+                    context.Write(BuildResourceReadResponse(id, root, context.Resources));
                 }
 
                 return;
@@ -271,7 +326,7 @@ public static class RunesHelaMcpServer
         }
     }
 
-    private static bool TryGetToolCall(
+    internal static bool TryGetToolCall(
         JsonValue root,
         Dictionary<string, JsonValue> tools,
         out string[] args,
@@ -383,7 +438,11 @@ public static class RunesHelaMcpServer
         }
     }
 
-    private static string BuildInitializeResult(ServerContext context, JsonValue root)
+    internal static string BuildInitializeResult(
+        string appName,
+        string version,
+        List<Resource> resources,
+        JsonValue root)
     {
         var protocol = LatestProtocolVersion;
 
@@ -400,17 +459,17 @@ public static class RunesHelaMcpServer
         builder.Append("{\"protocolVersion\":").Append(Quote(protocol));
         builder.Append(",\"capabilities\":{\"tools\":{\"listChanged\":false}");
 
-        if (context.Resources.Count > 0)
+        if (resources.Count > 0)
         {
             builder.Append(",\"resources\":{\"listChanged\":false,\"subscribe\":false}");
         }
 
-        builder.Append("},\"serverInfo\":{\"name\":").Append(Quote(context.AppName));
-        builder.Append(",\"version\":").Append(Quote(context.Version)).Append("}}");
+        builder.Append("},\"serverInfo\":{\"name\":").Append(Quote(appName));
+        builder.Append(",\"version\":").Append(Quote(version)).Append("}}");
         return builder.ToString();
     }
 
-    private static bool IsSupportedProtocolVersion(string version)
+    internal static bool IsSupportedProtocolVersion(string version)
     {
         foreach (var supported in s_supportedVersions)
         {
@@ -423,7 +482,7 @@ public static class RunesHelaMcpServer
         return false;
     }
 
-    private static List<Resource> BuildResources(
+    internal static List<Resource> BuildResources(
         string? describeJson,
         string? docsMarkdown,
         string? configSchema,
@@ -478,7 +537,7 @@ public static class RunesHelaMcpServer
         return resources;
     }
 
-    private static string BuildResourceList(List<Resource> resources)
+    internal static string BuildResourceList(List<Resource> resources)
     {
         var builder = new StringBuilder("{\"resources\":[");
 
@@ -502,32 +561,30 @@ public static class RunesHelaMcpServer
         return builder.ToString();
     }
 
-    private static void HandleResourceRead(JsonValue id, JsonValue root, ServerContext context)
+    internal static string BuildResourceReadResponse(JsonValue id, JsonValue root, List<Resource> resources)
     {
         if (!root.TryGetProperty("params", out var parameters) ||
             parameters.Kind != JsonKind.Object ||
             !parameters.TryGetProperty("uri", out var uriElement) ||
             uriElement.Kind != JsonKind.String)
         {
-            context.Write(Error(id, -32602, "Missing resource URI."));
-            return;
+            return Error(id, -32602, "Missing resource URI.");
         }
 
         var uri = uriElement.Text;
 
-        foreach (var resource in context.Resources)
+        foreach (var resource in resources)
         {
             if (string.Equals(resource.Uri, uri, StringComparison.Ordinal))
             {
                 var result = "{\"contents\":[{\"uri\":" + Quote(resource.Uri)
                     + ",\"mimeType\":" + Quote(resource.MimeType)
                     + ",\"text\":" + Quote(resource.Text) + "}]}";
-                context.Write(Result(id, result));
-                return;
+                return Result(id, result);
             }
         }
 
-        context.Write(Error(id, -32002, "Resource not found: " + uri));
+        return Error(id, -32002, "Resource not found: " + uri);
     }
 
     private static bool TryBuildArguments(
@@ -733,7 +790,7 @@ public static class RunesHelaMcpServer
         }
     }
 
-    private static async ValueTask<(int ExitCode, string Stdout, string Stderr)> ExecuteAsync(
+    internal static async ValueTask<(int ExitCode, string Stdout, string Stderr)> ExecuteAsync(
         Func<string[], CancellationToken, ValueTask<int>> invoke,
         string[] args,
         CancellationToken cancellationToken)
@@ -770,7 +827,7 @@ public static class RunesHelaMcpServer
         }
     }
 
-    private static string BuildToolResult(string stdout, string stderr, int exitCode)
+    internal static string BuildToolResult(string stdout, string stderr, int exitCode)
     {
         var builder = new StringBuilder();
         builder.Append("{\"content\":[");
@@ -810,23 +867,23 @@ public static class RunesHelaMcpServer
         first = false;
     }
 
-    private static string Result(JsonValue? id, string result)
+    internal static string Result(JsonValue? id, string result)
     {
         return "{\"jsonrpc\":\"2.0\",\"id\":" + Id(id) + ",\"result\":" + result + "}";
     }
 
-    private static string Error(JsonValue? id, int code, string message)
+    internal static string Error(JsonValue? id, int code, string message)
     {
         return "{\"jsonrpc\":\"2.0\",\"id\":" + Id(id)
             + ",\"error\":{\"code\":" + code + ",\"message\":" + Quote(message) + "}}";
     }
 
-    private static string Id(JsonValue? id)
+    internal static string Id(JsonValue? id)
     {
         return id is null ? "null" : JsonWriter.ToJson(id);
     }
 
-    private static string Quote(string value)
+    internal static string Quote(string value)
     {
         var builder = new StringBuilder(value.Length + 2);
         JsonWriter.WriteString(builder, value);
@@ -892,7 +949,7 @@ public static class RunesHelaMcpServer
         }
     }
 
-    private sealed class Resource
+    internal sealed class Resource
     {
         public Resource(string uri, string name, string title, string description, string mimeType, string text)
         {
@@ -917,7 +974,7 @@ public static class RunesHelaMcpServer
         public string Text { get; }
     }
 
-    private sealed class ConsoleCaptureScope : IDisposable
+    internal sealed class ConsoleCaptureScope : IDisposable
     {
         private readonly TextWriter _previousOut;
         private readonly TextWriter _previousError;

@@ -195,6 +195,7 @@ type class RunesHela.RunesHelaMcpServer : System.Object []
   field System.String LatestProtocolVersion
   method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`2[System.String[],System.Int32])
   method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`3[System.String[],System.Threading.CancellationToken,System.Threading.Tasks.ValueTask`1[System.Int32]], System.String, System.String, System.String, System.String)
+  method Int32 RunHttp(System.String, System.String, System.String, System.String, Int32, System.Func`3[System.String[],System.Threading.CancellationToken,System.Threading.Tasks.ValueTask`1[System.Int32]], System.String, System.String, System.String, System.String, System.Threading.CancellationToken)
 type class RunesHela.RunesHelaOutput : System.Object []
   method Void Configure(System.ReadOnlySpan`1[System.String])
   method Void WriteJson(System.Action`1[RunesHela.RunesHelaJsonWriter])

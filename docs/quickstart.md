@@ -118,7 +118,13 @@ The server speaks JSON-RPC 2.0 over stdin/stdout:
 Tool calls run concurrently and honor `notifications/cancelled`. Generated artifacts are also
 available as `resources/read` URIs (`runeshela://describe`, `runeshela://docs`,
 `runeshela://schema`, `runeshela://help`). Destructive commands require `"yes": true`; the
-server never waits for interactive input.
+server never waits for interactive input. The same server is also available over Streamable
+HTTP:
+
+```text
+dotnet run -- mcp --http                 # http://127.0.0.1:3000/mcp
+dotnet run -- mcp --http --port 8080
+```
 
 Register the app with an MCP client in one command:
 

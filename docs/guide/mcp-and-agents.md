@@ -112,6 +112,49 @@ model without calling a command:
 {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":3,"reason":"user cancelled"}}
 ```
 
+## Streamable HTTP transport
+
+```text
+app mcp --http
+app mcp --http --host 0.0.0.0 --port 8080
+app mcp --port 3000
+```
+
+`--http` starts a dependency-free Streamable HTTP server on `127.0.0.1:3000` by default.
+`--host` and `--port` imply `--http`; `--port 0` picks an ephemeral port, and the actual
+address is written to stderr on startup. `--http` cannot be combined with `--stdio` or
+`--install`. Press Ctrl+C (or cancel the application token) to shut down cleanly.
+
+- Endpoint: `POST /mcp` ( `/` is accepted as an alias). Query strings are ignored.
+- Request body: one JSON-RPC message with `Content-Type: application/json`; chunked transfer
+  encoding is supported. Bodies are limited to 8 MB.
+- Response: `200 OK` with `application/json` for requests; `202 Accepted` with an empty body
+  for notifications and cancelled tool calls; `400` for malformed JSON or invalid requests.
+- `initialize` responds with an `Mcp-Session-Id` header. Subsequent requests may include that
+  header; unknown sessions receive `404`. `DELETE /mcp` with a valid session id terminates it
+  (`204 No Content`) and cancels pending tool calls for that session.
+- `MCP-Protocol-Version` is validated when present; unsupported values receive `400`.
+- `Origin` is validated for browser clients: loopback origins (`http://localhost:*`,
+  `http://127.0.0.1:*`, `http://[::1]:*`) are accepted and other origins receive `403`.
+- `Accept` must include `application/json` or `text/event-stream` when provided; other values
+  receive `406`. Other content types receive `415`.
+- `GET /mcp` returns `405 Method Not Allowed` (`Allow: POST, DELETE`), which indicates that
+  this endpoint does not offer a server-sent events stream.
+- Tool calls run concurrently with isolated stdout/stderr capture. Send
+  `notifications/cancelled` with the target `requestId` (and the same `Mcp-Session-Id`) to
+  cancel an in-flight call; the pending HTTP request then completes with `202` and no
+  JSON-RPC response.
+
+```text
+curl -s http://127.0.0.1:3000/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'
+```
+
+Client configuration for remote servers uses the endpoint URL (`http://127.0.0.1:3000/mcp`)
+instead of `command`/`args`.
+
 ## Installing into MCP clients
 
 ```text
@@ -161,7 +204,8 @@ a failure result instead of blocking on interactive input.
 ## Known limitations
 
 - Prompts are not exposed yet; resources are read-only snapshots without subscriptions.
-- Only the stdio transport is implemented; streamable HTTP is planned.
+- The HTTP transport does not offer a `GET` server-sent events stream or server-initiated
+  notifications; responses are JSON.
 
 ## Related
 

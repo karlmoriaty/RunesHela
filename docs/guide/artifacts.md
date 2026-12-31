@@ -15,7 +15,7 @@ same data.
 | Markdown docs | `app docs` | Command reference generated from the model |
 | Man pages | `app man` | roff output generated from the model |
 | MCP manifest | `app mcp --manifest` | Tool manifest derived from commands |
-| MCP server | `app mcp --stdio` | JSON-RPC 2.0 stdio server with tools and resources |
+| MCP server | `app mcp --stdio`, `app mcp --http` | JSON-RPC 2.0 stdio and Streamable HTTP servers with tools and resources |
 | MCP install | `app mcp --install` | Writes or prints client configuration (`--client`, `--path`, `--print`) |
 
 ## Help
