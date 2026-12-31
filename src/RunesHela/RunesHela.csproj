@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <PackageId>RunesHela</PackageId>
     <Title>RunesHela</Title>
     <Authors>karlmoriaty</Authors>
@@ -23,7 +23,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Added mcp --install --http (and --url) to write Streamable HTTP client configurations for popular MCP clients.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added MCP resource subscriptions plus custom Log/ReportProgress APIs for command handlers.</PackageReleaseNotes>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 

@@ -295,6 +295,143 @@ public sealed class HttpMcpTests
     }
 
     [Fact]
+    public async Task HttpResourceSubscriptionFiltersUpdates()
+    {
+        var (cts, serverTask, client, url) = await StartServerAsync();
+
+        try
+        {
+            using var initResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
+            var sessionId = Assert.Single(initResponse.Headers.GetValues("Mcp-Session-Id"));
+
+            using var sseRequest = new HttpRequestMessage(HttpMethod.Get, url);
+            sseRequest.Headers.TryAddWithoutValidation("Accept", "text/event-stream");
+            sseRequest.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+            using var sseResponse = await client.SendAsync(sseRequest, HttpCompletionOption.ResponseHeadersRead);
+            Assert.Equal(HttpStatusCode.OK, sseResponse.StatusCode);
+
+            await using var stream = await sseResponse.Content.ReadAsStreamAsync();
+            using var reader = new StreamReader(stream);
+
+            using var subscribe = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":2,"method":"resources/subscribe","params":{"uri":"runeshela://describe"}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, subscribe.StatusCode);
+
+            using var notifyResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"notify","arguments":{}}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, notifyResponse.StatusCode);
+
+            var timeout = TimeSpan.FromSeconds(5);
+            var messages = new List<JsonElement>();
+
+            for (var i = 0; i < 4; i++)
+            {
+                using var document = JsonDocument.Parse(await ReadSseDataLineAsync(reader, timeout));
+                messages.Add(document.RootElement.Clone());
+            }
+
+            var updated = messages
+                .Where(static message => message.TryGetProperty("method", out var method)
+                    && method.GetString() == "notifications/resources/updated")
+                .Select(static message => message.GetProperty("params").GetProperty("uri").GetString())
+                .ToArray();
+
+            Assert.Equal(new[] { "runeshela://describe" }, updated);
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
+    public async Task HttpCustomLogAndProgressApis()
+    {
+        var (cts, serverTask, client, url) = await StartServerAsync();
+
+        try
+        {
+            using var initResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
+            var sessionId = Assert.Single(initResponse.Headers.GetValues("Mcp-Session-Id"));
+
+            using var sseRequest = new HttpRequestMessage(HttpMethod.Get, url);
+            sseRequest.Headers.TryAddWithoutValidation("Accept", "text/event-stream");
+            sseRequest.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+            using var sseResponse = await client.SendAsync(sseRequest, HttpCompletionOption.ResponseHeadersRead);
+            Assert.Equal(HttpStatusCode.OK, sseResponse.StatusCode);
+
+            await using var stream = await sseResponse.Content.ReadAsStreamAsync();
+            using var reader = new StreamReader(stream);
+
+            using var setLevel = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":2,"method":"logging/setLevel","params":{"level":"info"}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, setLevel.StatusCode);
+
+            using var progressResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"progress","arguments":{},"_meta":{"progressToken":"http-custom"}}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, progressResponse.StatusCode);
+
+            var timeout = TimeSpan.FromSeconds(5);
+            var messages = new List<JsonElement>();
+
+            for (var i = 0; i < 6; i++)
+            {
+                using var document = JsonDocument.Parse(await ReadSseDataLineAsync(reader, timeout));
+                messages.Add(document.RootElement.Clone());
+            }
+
+            var progress = messages
+                .Where(static message => message.TryGetProperty("method", out var method)
+                    && method.GetString() == "notifications/progress")
+                .ToArray();
+
+            Assert.Equal(4, progress.Length);
+            Assert.Equal(
+                new[] { (0, 1), (1, 3), (2, 3), (3, 3) },
+                progress
+                    .Select(static message => (
+                        message.GetProperty("params").GetProperty("progress").GetInt32(),
+                        message.GetProperty("params").GetProperty("total").GetInt32()))
+                    .ToArray());
+
+            var logs = messages
+                .Where(static message => message.TryGetProperty("method", out var method)
+                    && method.GetString() == "notifications/message")
+                .ToArray();
+
+            Assert.Equal(2, logs.Length);
+            Assert.Contains(
+                logs,
+                static log => log.GetProperty("params").GetProperty("data").GetString()!.Contains("tools/call progress started"));
+            Assert.Contains(
+                logs,
+                static log => log.GetProperty("params").GetProperty("data").GetString()!.Contains("tools/call progress completed with exit code 0"));
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
     public async Task HttpValidatesOriginHeadersAndMethods()
     {
         var (cts, serverTask, client, url) = await StartServerAsync();

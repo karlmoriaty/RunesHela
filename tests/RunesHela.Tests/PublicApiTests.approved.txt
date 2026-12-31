@@ -193,9 +193,14 @@ type class RunesHela.RunesHelaMcpInstaller : System.Object []
   method Int32 Install(System.String, System.String, System.String, Boolean, Boolean)
   method Int32 Install(System.String, System.String, System.String, Boolean, Boolean, Boolean, System.String, System.String, System.Nullable`1[System.Int32])
 type class RunesHela.RunesHelaMcpNotifications : System.Object []
+  method Boolean IsLogEnabled(System.String)
+  method Void Log(System.String, System.String)
+  method Void Log(System.String, System.String, System.String)
   method Void NotifyPromptsListChanged()
+  method Void NotifyResourceUpdated(System.String)
   method Void NotifyResourcesListChanged()
   method Void NotifyToolsListChanged()
+  method Void ReportProgress(Int32, Int32, System.String)
 type class RunesHela.RunesHelaMcpServer : System.Object []
   field System.String LatestProtocolVersion
   method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`2[System.String[],System.Int32])

@@ -104,7 +104,14 @@ internal static class RunesHelaMcpHttpServer
         {
             _ = state.BroadcastAllAsync(RunesHelaMcpServer.BuildListChangedNotification(method));
         };
+        Action<string> resourceUpdatedHandler = uri =>
+        {
+            _ = state.BroadcastResourceUpdatedAsync(
+                uri,
+                RunesHelaMcpServer.BuildResourceUpdatedNotification(uri));
+        };
         RunesHelaMcpNotifications.ListChanged += listChangedHandler;
+        RunesHelaMcpNotifications.ResourceUpdated += resourceUpdatedHandler;
 
         try
         {
@@ -113,6 +120,7 @@ internal static class RunesHelaMcpHttpServer
         finally
         {
             RunesHelaMcpNotifications.ListChanged -= listChangedHandler;
+            RunesHelaMcpNotifications.ResourceUpdated -= resourceUpdatedHandler;
 
             try
             {
@@ -582,6 +590,44 @@ internal static class RunesHelaMcpHttpServer
                     cancellationToken).ConfigureAwait(false);
                 return;
 
+            case "resources/subscribe":
+            case "resources/unsubscribe":
+            {
+                if (!RunesHelaMcpServer.TryGetSubscribedResourceUri(
+                        root,
+                        state.Resources,
+                        out var uri,
+                        out var code,
+                        out var message))
+                {
+                    await WriteRpcErrorAsync(
+                        stream,
+                        id,
+                        code,
+                        message,
+                        preferSse,
+                        cancellationToken).ConfigureAwait(false);
+                    return;
+                }
+
+                if (string.Equals(rpcMethod, "resources/subscribe", StringComparison.Ordinal))
+                {
+                    state.Subscribe(sessionId, uri);
+                }
+                else
+                {
+                    state.Unsubscribe(sessionId, uri);
+                }
+
+                await WriteRpcAsync(
+                    stream,
+                    RunesHelaMcpServer.Result(id, "{}"),
+                    null,
+                    preferSse,
+                    cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             case "logging/setLevel":
             {
                 if (!RunesHelaMcpServer.TryGetLogLevel(root, out var level, out var levelError))
@@ -639,28 +685,49 @@ internal static class RunesHelaMcpHttpServer
                     state.RegisterSseConnection(sessionId, sseConnection);
                 }
 
+                var ambient = new McpNotificationContext
+                {
+                    GetLogLevel = () => state.GetLogLevel(sessionId),
+                    ProgressToken = progressToken,
+                    Send = message => state.BroadcastAsync(sessionId, message).GetAwaiter().GetResult(),
+                };
+
                 try
                 {
                     if (progressToken is not null)
                     {
                         await state.BroadcastAsync(
                             sessionId,
-                            RunesHelaMcpServer.BuildProgressNotification(progressToken, 0, "started " + toolName))
+                            RunesHelaMcpServer.BuildProgressNotification(progressToken, 0, 1, "started " + toolName))
                             .ConfigureAwait(false);
                     }
 
-                    var logLevel = state.GetLogLevel(sessionId);
-
-                    if (RunesHelaMcpServer.ShouldSendLog(logLevel, "info"))
+                    if (RunesHelaMcpServer.ShouldSendLog(state.GetLogLevel(sessionId), "info"))
                     {
                         await state.BroadcastAsync(
                             sessionId,
-                            RunesHelaMcpServer.BuildLogNotification("info", "tools/call " + toolName + " started"))
+                            RunesHelaMcpServer.BuildLogNotification("info", "runeshela", "tools/call " + toolName + " started"))
                             .ConfigureAwait(false);
                     }
 
-                    var (exitCode, stdout, stderr) =
-                        await RunesHelaMcpServer.ExecuteAsync(state.Invoke, args, requestCts.Token).ConfigureAwait(false);
+                    var previousAmbient = RunesHelaMcpAmbient.Current.Value;
+                    RunesHelaMcpAmbient.Current.Value = ambient;
+
+                    int exitCode;
+                    string stdout;
+                    string stderr;
+                    var exitCodeValue = 0;
+
+                    try
+                    {
+                        (exitCode, stdout, stderr) =
+                            await RunesHelaMcpServer.ExecuteAsync(state.Invoke, args, requestCts.Token).ConfigureAwait(false);
+                        exitCodeValue = exitCode;
+                    }
+                    finally
+                    {
+                        RunesHelaMcpAmbient.Current.Value = previousAmbient;
+                    }
 
                     if (requestCts.Token.IsCancellationRequested)
                     {
@@ -683,28 +750,30 @@ internal static class RunesHelaMcpHttpServer
                         return;
                     }
 
-                    if (progressToken is not null)
+                    if (progressToken is not null && !ambient.ReportedProgress)
                     {
                         await state.BroadcastAsync(
                             sessionId,
                             RunesHelaMcpServer.BuildProgressNotification(
                                 progressToken,
                                 1,
+                                1,
                                 "completed " + toolName + " with exit code "
-                                    + exitCode.ToString(CultureInfo.InvariantCulture)))
+                                    + exitCodeValue.ToString(CultureInfo.InvariantCulture)))
                             .ConfigureAwait(false);
                     }
 
                     var completionLevel = exitCode == 0 ? "info" : "error";
 
-                    if (RunesHelaMcpServer.ShouldSendLog(logLevel, completionLevel))
+                    if (RunesHelaMcpServer.ShouldSendLog(state.GetLogLevel(sessionId), completionLevel))
                     {
                         await state.BroadcastAsync(
                             sessionId,
                             RunesHelaMcpServer.BuildLogNotification(
                                 completionLevel,
+                                "runeshela",
                                 "tools/call " + toolName + " completed with exit code "
-                                    + exitCode.ToString(CultureInfo.InvariantCulture)))
+                                    + exitCodeValue.ToString(CultureInfo.InvariantCulture)))
                             .ConfigureAwait(false);
                     }
 
@@ -1186,6 +1255,8 @@ internal static class RunesHelaMcpHttpServer
         private readonly Dictionary<string, List<SseConnection>> _sseConnections = new(StringComparer.Ordinal);
         private readonly object _logLevelsLock = new();
         private readonly Dictionary<string, string> _logLevels = new(StringComparer.Ordinal);
+        private readonly object _subscriptionsLock = new();
+        private readonly Dictionary<string, HashSet<string>> _subscriptions = new(StringComparer.Ordinal);
 
         public HttpState(
             string appName,
@@ -1303,6 +1374,84 @@ internal static class RunesHelaMcpHttpServer
             }
 
             CancelSseStreams(sessionId);
+
+            lock (_subscriptionsLock)
+            {
+                _subscriptions.Remove(sessionId);
+            }
+        }
+
+        public void Subscribe(string? sessionId, string uri)
+        {
+            lock (_subscriptionsLock)
+            {
+                var key = sessionId ?? string.Empty;
+
+                if (!_subscriptions.TryGetValue(key, out var set))
+                {
+                    set = new HashSet<string>(StringComparer.Ordinal);
+                    _subscriptions[key] = set;
+                }
+
+                set.Add(uri);
+            }
+        }
+
+        public void Unsubscribe(string? sessionId, string uri)
+        {
+            lock (_subscriptionsLock)
+            {
+                var key = sessionId ?? string.Empty;
+
+                if (_subscriptions.TryGetValue(key, out var set))
+                {
+                    set.Remove(uri);
+
+                    if (set.Count == 0)
+                    {
+                        _subscriptions.Remove(key);
+                    }
+                }
+            }
+        }
+
+        public async Task BroadcastResourceUpdatedAsync(string uri, string message)
+        {
+            List<string> keys = new();
+
+            lock (_subscriptionsLock)
+            {
+                foreach (var pair in _subscriptions)
+                {
+                    if (pair.Value.Contains(uri))
+                    {
+                        keys.Add(pair.Key);
+                    }
+                }
+            }
+
+            if (keys.Count == 0)
+            {
+                return;
+            }
+
+            List<SseConnection> connections = new();
+
+            lock (_streamsLock)
+            {
+                foreach (var key in keys)
+                {
+                    if (_sseConnections.TryGetValue(key, out var list))
+                    {
+                        connections.AddRange(list);
+                    }
+                }
+            }
+
+            foreach (var connection in connections)
+            {
+                await connection.SendEventAsync(message).ConfigureAwait(false);
+            }
         }
 
         public CancellationTokenSource RegisterSseStream(string? sessionId, SseConnection connection)

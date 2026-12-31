@@ -4,6 +4,29 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-31
+
+### Added
+
+- Resource subscriptions: `resources/subscribe` and `resources/unsubscribe` for known
+  resource URIs (unknown URIs return `-32002`, missing URI `-32602`), with the
+  `resources` capability now advertising `subscribe: true`.
+- `RunesHelaMcpNotifications.NotifyResourceUpdated(uri)` broadcasts
+  `notifications/resources/updated` only to subscribed clients (stdio connection or HTTP
+  SSE streams of sessions subscribed to that URI). Subscriptions are removed when an HTTP
+  session is deleted.
+- Custom log API: `RunesHelaMcpNotifications.Log(level, message)`,
+  `Log(level, logger, message)`, and `IsLogEnabled(level)`. Handler logs respect the active
+  session's `logging/setLevel` and are ignored outside MCP tool calls.
+- Custom progress API: `RunesHelaMcpNotifications.ReportProgress(progress, total, message?)`.
+  Notifications are emitted only when `_meta.progressToken` is present; custom reporting
+  suppresses the automatic completion progress notification while the automatic start
+  remains. `progress` must be non-negative and `total` positive.
+- Ambient MCP notification context scoped per tool call over async flow, shared by stdio
+  and Streamable HTTP execution.
+- Integration tests for stdio and HTTP subscriptions, custom logs with filtering and logger
+  names, and custom progress sequences.
+
 ## [1.7.0] - 2026-12-31
 
 ### Added

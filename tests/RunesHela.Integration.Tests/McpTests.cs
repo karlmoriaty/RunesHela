@@ -169,6 +169,97 @@ public sealed class McpTests
     }
 
     [Fact]
+    public async Task ResourceSubscriptionsFilterUpdates()
+    {
+        var subscribed = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"runeshela://describe"}}""",
+            """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"notify","arguments":{}}}""");
+
+        var updated = ParseMessages(subscribed)
+            .Where(static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/resources/updated")
+            .Select(static message => message.GetProperty("params").GetProperty("uri").GetString())
+            .ToArray();
+
+        Assert.Contains("runeshela://describe", updated);
+        Assert.DoesNotContain("runeshela://docs", updated);
+        Assert.True(ParseResponses(subscribed)["1"].TryGetProperty("result", out _));
+
+        var unsubscribed = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"runeshela://describe"}}""",
+            """{"jsonrpc":"2.0","id":2,"method":"resources/unsubscribe","params":{"uri":"runeshela://describe"}}""",
+            """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"notify","arguments":{}}}""");
+
+        Assert.DoesNotContain(
+            ParseMessages(unsubscribed),
+            static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/resources/updated");
+
+        var unknown = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{"uri":"runeshela://missing"}}""");
+
+        Assert.Equal(-32002, ParseResponses(unknown)["1"].GetProperty("error").GetProperty("code").GetInt32());
+
+        var missing = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"resources/subscribe","params":{}}""");
+
+        Assert.Equal(-32602, ParseResponses(missing)["1"].GetProperty("error").GetProperty("code").GetInt32());
+    }
+
+    [Fact]
+    public async Task CustomLogAndProgressApis()
+    {
+        var logged = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"logging/setLevel","params":{"level":"info"}}""",
+            """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"log","arguments":{}}}""");
+
+        var logs = ParseMessages(logged)
+            .Where(static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/message")
+            .ToArray();
+
+        Assert.Contains(
+            logs,
+            static log => log.GetProperty("params").GetProperty("data").GetString() == "custom info log"
+                && log.GetProperty("params").GetProperty("level").GetString() == "info"
+                && log.GetProperty("params").GetProperty("logger").GetString() == "runeshela");
+        Assert.Contains(
+            logs,
+            static log => log.GetProperty("params").GetProperty("data").GetString() == "custom warning log"
+                && log.GetProperty("params").GetProperty("level").GetString() == "warning"
+                && log.GetProperty("params").GetProperty("logger").GetString() == "custom-logger");
+        Assert.DoesNotContain(
+            logs,
+            static log => log.GetProperty("params").GetProperty("data").GetString() == "custom debug log");
+
+        var progressed = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"progress","arguments":{},"_meta":{"progressToken":"custom-1"}}}""");
+
+        var progress = ParseMessages(progressed)
+            .Where(static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/progress")
+            .ToArray();
+
+        Assert.Equal(4, progress.Length);
+
+        var pairs = progress
+            .Select(static message => (
+                message.GetProperty("params").GetProperty("progress").GetInt32(),
+                message.GetProperty("params").GetProperty("total").GetInt32()))
+            .ToArray();
+
+        Assert.Equal(new[] { (0, 1), (1, 3), (2, 3), (3, 3) }, pairs);
+        Assert.Equal("step 1", progress[1].GetProperty("params").GetProperty("message").GetString());
+        Assert.False(progress[3].GetProperty("params").TryGetProperty("message", out _));
+
+        var outsideLog = await Cli.RunAsync(new[] { "log" });
+        Assert.Equal(0, outsideLog.ExitCode);
+
+        var outsideProgress = await Cli.RunAsync(new[] { "progress" });
+        Assert.Equal(0, outsideProgress.ExitCode);
+    }
+
+    [Fact]
     public async Task ToolsListIncludesOutputSchemaAndAnnotations()
     {
         var lines = await RunMcpAsync("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""");

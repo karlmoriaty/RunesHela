@@ -362,6 +362,30 @@ public sealed class NotifyCommand
         RunesHelaMcpNotifications.NotifyToolsListChanged();
         RunesHelaMcpNotifications.NotifyResourcesListChanged();
         RunesHelaMcpNotifications.NotifyPromptsListChanged();
+        RunesHelaMcpNotifications.NotifyResourceUpdated("runeshela://describe");
+        RunesHelaMcpNotifications.NotifyResourceUpdated("runeshela://docs");
+    }
+}
+
+[Command("log", Description = "Writes custom MCP logs.")]
+public sealed class LogCommand
+{
+    public void Run()
+    {
+        RunesHelaMcpNotifications.Log("info", "custom info log");
+        RunesHelaMcpNotifications.Log("debug", "custom debug log");
+        RunesHelaMcpNotifications.Log("warning", "custom-logger", "custom warning log");
+    }
+}
+
+[Command("progress", Description = "Reports custom MCP progress.")]
+public sealed class ProgressCommand
+{
+    public void Run()
+    {
+        RunesHelaMcpNotifications.ReportProgress(1, 3, "step 1");
+        RunesHelaMcpNotifications.ReportProgress(2, 3, "step 2");
+        RunesHelaMcpNotifications.ReportProgress(3, 3);
     }
 }
 

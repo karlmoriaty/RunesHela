@@ -58,7 +58,7 @@ never corrupts the protocol stream.
   "protocolVersion": "2025-06-18",
   "capabilities": {
     "tools": { "listChanged": true },
-    "resources": { "listChanged": true, "subscribe": false },
+    "resources": { "listChanged": true, "subscribe": true },
     "prompts": { "listChanged": true },
     "logging": {}
   },
@@ -77,6 +77,8 @@ never corrupts the protocol stream.
 | `tools/call` | Runs a command and returns `content`, `isError`, and `structuredContent.exitCode` |
 | `resources/list` | Lists the generated resources below |
 | `resources/read` | Returns `contents` for a `runeshela://` URI |
+| `resources/subscribe` | Subscribes the client to updates for one resource URI |
+| `resources/unsubscribe` | Removes a resource subscription |
 | `prompts/list` | Lists one prompt per visible command |
 | `prompts/get` | Returns the instruction message for a prompt |
 | `logging/setLevel` | Sets the minimum log level for `notifications/message` |
@@ -102,6 +104,13 @@ model without calling a command:
 | `runeshela://docs` | `text/markdown` | Generated Markdown documentation |
 | `runeshela://schema` | `application/schema+json` | Configuration JSON Schema |
 | `runeshela://help` | `text/plain` | Root human-readable help |
+
+Clients subscribe with `resources/subscribe` and `{"uri":"runeshela://describe"}` and remove
+the subscription with `resources/unsubscribe`. Unknown URIs return `-32002`; a missing URI
+returns `-32602`. Call `RunesHelaMcpNotifications.NotifyResourceUpdated(uri)` to deliver
+`notifications/resources/updated` to subscribed clients only (stdio output, or open HTTP SSE
+streams of sessions that subscribed to that URI). Unsubscribing a known resource that was not
+subscribed is a no-op that still returns `{}`.
 
 ### Concurrency and cancellation
 
@@ -178,8 +187,13 @@ The server sends three notification families and advertises the matching capabil
   `notifications/message` with `logger: "runeshela"`: `info` when a call starts, and `info`
   on exit code `0` or `error` on a non-zero exit code when the call finishes. Messages below
   the configured level are filtered out.
+- Command handlers can emit custom logs for the active request with
+  `RunesHelaMcpNotifications.Log(level, message)` (logger `runeshela`) or
+  `Log(level, logger, message)`. Calls outside an MCP tool call, or below the session level,
+  are ignored; `IsLogEnabled(level)` lets handlers skip expensive log construction.
 - Over stdio the level is process-wide; over HTTP it is stored per session (or per
-  stateless connection when no `Mcp-Session-Id` is sent).
+  stateless connection when no `Mcp-Session-Id` is sent), and per-request log levels are
+  re-checked when the handler emits logs.
 
 ```json
 {"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","logger":"runeshela","data":"tools/call greet started"}}
@@ -194,9 +208,15 @@ The server sends three notification families and advertises the matching capabil
 {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada"},"_meta":{"progressToken":"call-1"}}}
 ```
 
-- The server emits `notifications/progress` with the token, `total: 1`, and messages
-  `started <tool>` (`progress: 0`) and `completed <tool> with exit code <n>`
+- By default the server emits two `notifications/progress` messages with the token and
+  `total: 1`: `started <tool>` (`progress: 0`) and `completed <tool> with exit code <n>`
   (`progress: 1`). Calls without a token produce no progress notifications.
+- Handlers can report custom progress with
+  `RunesHelaMcpNotifications.ReportProgress(progress, total, message?)`. The notification is
+  emitted only when the request supplied a progress token; calling it suppresses the
+  automatic completion notification (the automatic `progress: 0` start still precedes it).
+  `ReportProgress` validates `progress >= 0` and `total > 0` and is a no-op outside an MCP
+  tool call.
 - Over stdio notifications are written to standard output between JSON-RPC messages. Over
   HTTP they are delivered on all open SSE streams for the session (including a `POST` SSE
   response stream); in JSON mode with no open SSE stream they are dropped.
@@ -209,6 +229,7 @@ Application code can announce that a catalogue changed:
 RunesHelaMcpNotifications.NotifyToolsListChanged();
 RunesHelaMcpNotifications.NotifyResourcesListChanged();
 RunesHelaMcpNotifications.NotifyPromptsListChanged();
+RunesHelaMcpNotifications.NotifyResourceUpdated("runeshela://describe");
 ```
 
 Each call broadcasts `notifications/tools/list_changed`,
@@ -217,6 +238,10 @@ Each call broadcasts `notifications/tools/list_changed`,
 - stdio: written immediately to standard output.
 - HTTP: broadcast to every open SSE stream across all sessions; if no stream is open the
   notification is dropped and clients can re-list on demand.
+
+`NotifyResourceUpdated(uri)` instead sends `notifications/resources/updated` with the URI
+only to clients that subscribed to that URI through `resources/subscribe` (stdio: the single
+connection when subscribed; HTTP: SSE streams belonging to subscribed sessions).
 
 ## Streamable HTTP transport
 
@@ -359,11 +384,11 @@ a failure result instead of blocking on interactive input.
 
 ## Known limitations
 
-- Resources and prompts are static snapshots; `subscribe` is not implemented, so
-  `list_changed` notifications must be triggered explicitly through
-  `RunesHelaMcpNotifications`.
-- Logging covers tool-call lifecycle events; custom application log messages are not exposed
-  yet. Progress is reported as a two-step start/completion pair.
+- Resources and prompts remain static snapshots; `list_changed` and resource updated
+  notifications must be triggered explicitly through `RunesHelaMcpNotifications`.
+- Automatic progress is a start/completion pair; handlers can replace the completion step
+  with custom `ReportProgress` updates. Custom logs and progress only apply inside MCP tool
+  calls.
 - HTTP notifications are delivered only over open SSE streams; JSON-only clients do not
   receive unsolicited notifications.
 

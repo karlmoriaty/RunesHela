@@ -172,7 +172,20 @@ public static class RunesHelaMcpServer
         context.PromptIndex = promptIndex;
 
         Action<string> listChangedHandler = method => context.Write(BuildListChangedNotification(method));
+        Action<string> resourceUpdatedHandler = uri =>
+        {
+            lock (context.SubscriptionsLock)
+            {
+                if (!context.ResourceSubscriptions.Contains(uri))
+                {
+                    return;
+                }
+            }
+
+            context.Write(BuildResourceUpdatedNotification(uri));
+        };
         RunesHelaMcpNotifications.ListChanged += listChangedHandler;
+        RunesHelaMcpNotifications.ResourceUpdated += resourceUpdatedHandler;
 
         var pendingLock = new object();
         var pending = new Dictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
@@ -207,6 +220,7 @@ public static class RunesHelaMcpServer
         finally
         {
             RunesHelaMcpNotifications.ListChanged -= listChangedHandler;
+            RunesHelaMcpNotifications.ResourceUpdated -= resourceUpdatedHandler;
         }
 
         return RunesHelaExitCode.Success;
@@ -375,6 +389,36 @@ public static class RunesHelaMcpServer
 
                 return;
 
+            case "resources/subscribe":
+            case "resources/unsubscribe":
+            {
+                if (id is null)
+                {
+                    return;
+                }
+
+                if (!TryGetSubscribedResourceUri(root, context.Resources, out var uri, out var code, out var message))
+                {
+                    context.Write(Error(id, code, message));
+                    return;
+                }
+
+                lock (context.SubscriptionsLock)
+                {
+                    if (method == "resources/subscribe")
+                    {
+                        context.ResourceSubscriptions.Add(uri);
+                    }
+                    else
+                    {
+                        context.ResourceSubscriptions.Remove(uri);
+                    }
+                }
+
+                context.Write(Result(id, "{}"));
+                return;
+            }
+
             default:
                 if (id is not null)
                 {
@@ -444,25 +488,46 @@ public static class RunesHelaMcpServer
 
             if (progressToken is not null)
             {
-                context.Write(BuildProgressNotification(progressToken, 0, "started " + toolName));
+                context.Write(BuildProgressNotification(progressToken, 0, 1, "started " + toolName));
             }
 
             if (ShouldSendLog(context.LogLevel, "info"))
             {
-                context.Write(BuildLogNotification("info", "tools/call " + toolName + " started"));
+                context.Write(BuildLogNotification("info", "runeshela", "tools/call " + toolName + " started"));
             }
 
-            var (exitCode, stdout, stderr) = await ExecuteAsync(context.Invoke, args, token).ConfigureAwait(false);
+            var ambient = new McpNotificationContext
+            {
+                GetLogLevel = () => context.LogLevel,
+                ProgressToken = progressToken,
+                Send = context.Write,
+            };
+            var previousAmbient = RunesHelaMcpAmbient.Current.Value;
+            RunesHelaMcpAmbient.Current.Value = ambient;
+
+            int exitCode;
+            string stdout;
+            string stderr;
+
+            try
+            {
+                (exitCode, stdout, stderr) = await ExecuteAsync(context.Invoke, args, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                RunesHelaMcpAmbient.Current.Value = previousAmbient;
+            }
 
             if (token.IsCancellationRequested)
             {
                 return;
             }
 
-            if (progressToken is not null)
+            if (progressToken is not null && !ambient.ReportedProgress)
             {
                 context.Write(BuildProgressNotification(
                     progressToken,
+                    1,
                     1,
                     "completed " + toolName + " with exit code " + exitCode.ToString(CultureInfo.InvariantCulture)));
             }
@@ -473,6 +538,7 @@ public static class RunesHelaMcpServer
             {
                 context.Write(BuildLogNotification(
                     completionLevel,
+                    "runeshela",
                     "tools/call " + toolName + " completed with exit code "
                         + exitCode.ToString(CultureInfo.InvariantCulture)));
             }
@@ -555,7 +621,7 @@ public static class RunesHelaMcpServer
 
         if (resources.Count > 0)
         {
-            builder.Append(",\"resources\":{\"listChanged\":true,\"subscribe\":false}");
+            builder.Append(",\"resources\":{\"listChanged\":true,\"subscribe\":true}");
         }
 
         if (hasPrompts)
@@ -574,18 +640,74 @@ public static class RunesHelaMcpServer
         return "{\"jsonrpc\":\"2.0\",\"method\":" + Quote(method) + "}";
     }
 
-    internal static string BuildLogNotification(string level, string message)
+    internal static string BuildResourceUpdatedNotification(string uri)
     {
-        return "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{\"level\":"
-            + Quote(level) + ",\"logger\":\"runeshela\",\"data\":" + Quote(message) + "}}";
+        return "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/resources/updated\",\"params\":{\"uri\":"
+            + Quote(uri) + "}}";
     }
 
-    internal static string BuildProgressNotification(JsonValue progressToken, int progress, string message)
+    internal static bool TryGetSubscribedResourceUri(
+        JsonValue root,
+        List<Resource> resources,
+        out string uri,
+        out int errorCode,
+        out string errorMessage)
     {
-        return "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":"
-            + JsonWriter.ToJson(progressToken)
-            + ",\"progress\":" + progress.ToString(CultureInfo.InvariantCulture)
-            + ",\"total\":1,\"message\":" + Quote(message) + "}}";
+        uri = string.Empty;
+        errorCode = 0;
+        errorMessage = string.Empty;
+
+        if (!root.TryGetProperty("params", out var parameters) ||
+            parameters.Kind != JsonKind.Object ||
+            !parameters.TryGetProperty("uri", out var uriElement) ||
+            uriElement.Kind != JsonKind.String)
+        {
+            errorCode = -32602;
+            errorMessage = "Missing resource URI.";
+            return false;
+        }
+
+        var candidate = uriElement.Text;
+
+        foreach (var resource in resources)
+        {
+            if (string.Equals(resource.Uri, candidate, StringComparison.Ordinal))
+            {
+                uri = candidate;
+                return true;
+            }
+        }
+
+        errorCode = -32002;
+        errorMessage = "Resource not found: " + candidate;
+        return false;
+    }
+
+    internal static string BuildLogNotification(string level, string logger, string message)
+    {
+        return "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{\"level\":"
+            + Quote(level) + ",\"logger\":" + Quote(logger) + ",\"data\":" + Quote(message) + "}}";
+    }
+
+    internal static string BuildProgressNotification(
+        JsonValue progressToken,
+        int progress,
+        int total,
+        string? message = null)
+    {
+        var builder = new StringBuilder();
+        builder.Append("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":")
+            .Append(JsonWriter.ToJson(progressToken))
+            .Append(",\"progress\":").Append(progress.ToString(CultureInfo.InvariantCulture))
+            .Append(",\"total\":").Append(total.ToString(CultureInfo.InvariantCulture));
+
+        if (!string.IsNullOrEmpty(message))
+        {
+            builder.Append(",\"message\":").Append(Quote(message!));
+        }
+
+        builder.Append("}}");
+        return builder.ToString();
     }
 
     internal static bool TryGetProgressToken(JsonValue root, out JsonValue token)
@@ -1277,6 +1399,10 @@ public static class RunesHelaMcpServer
         public Dictionary<string, JsonValue> PromptIndex { get; set; } = new(StringComparer.Ordinal);
 
         public string? LogLevel { get; set; }
+
+        public HashSet<string> ResourceSubscriptions { get; } = new(StringComparer.Ordinal);
+
+        public object SubscriptionsLock { get; } = new();
 
         public void Write(string message)
         {
