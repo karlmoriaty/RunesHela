@@ -4,6 +4,25 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-31
+
+### Added
+
+- `mcp --install --http` writes Streamable HTTP client configurations instead of stdio
+  commands. The default endpoint is `http://127.0.0.1:3000/mcp`, derived from `--host` and
+  `--port` (wildcard hosts normalize to loopback).
+- New `mcp --url <URL>` option overrides the HTTP endpoint and implies `--install`; only
+  absolute `http`/`https` URLs are accepted (`RHL_USAGE_INVALID_VALUE` otherwise).
+- Per-client HTTP entries: `type: "http"` + `url` for `claude-code`, `claude-desktop`, and
+  `vscode` (`servers` key); `url` only for `cursor`; `[mcp_servers."<name>"]` with `url` for
+  `codex`. Existing JSON/TOML files are merged as before.
+- `RunesHelaMcpInstaller.Install` overload accepting HTTP mode, URL, host, and port (the
+  existing five-parameter overload remains for compatibility).
+- `mcp --help` documents `--url` and the HTTP install form; `--http` can now be combined with
+  `--install`.
+- Integration tests for HTTP install output across all clients, URL validation, and JSON/TOML
+  merging.
+
 ## [1.6.0] - 2026-12-31
 
 ### Added

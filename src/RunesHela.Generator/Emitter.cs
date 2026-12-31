@@ -719,6 +719,7 @@ internal static class Emitter
         builder.AppendLine("        var portSet = false;");
         builder.AppendLine("        string? client = null;");
         builder.AppendLine("        string? path = null;");
+        builder.AppendLine("        string? url = null;");
         builder.AppendLine();
         builder.AppendLine("        for (var i = 0; i < args.Length; i++)");
         builder.AppendLine("        {");
@@ -810,19 +811,37 @@ internal static class Emitter
         builder.AppendLine("                continue;");
         builder.AppendLine("            }");
         builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--url\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"url\", json));");
+        builder.AppendLine("                url = args[++i];");
+        builder.AppendLine("                if (!global::System.Uri.TryCreate(url, global::System.UriKind.Absolute, out var parsedUrl) || (parsedUrl.Scheme != global::System.Uri.UriSchemeHttp && parsedUrl.Scheme != global::System.Uri.UriSchemeHttps))");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue(\"mcp\", \"url\", url, \"an absolute http or https URL\", json));");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg.StartsWith(\"--url=\", StringComparison.Ordinal))");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (arg.Length == 6)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(\"mcp\", \"url\", json));");
+        builder.AppendLine("                url = arg.Substring(6);");
+        builder.AppendLine("                if (!global::System.Uri.TryCreate(url, global::System.UriKind.Absolute, out var parsedUrl) || (parsedUrl.Scheme != global::System.Uri.UriSchemeHttp && parsedUrl.Scheme != global::System.Uri.UriSchemeHttps))");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue(\"mcp\", \"url\", url, \"an absolute http or https URL\", json));");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
         builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaErrors.UnknownOption(\"mcp\", arg.TrimStart('-'), json));");
         builder.AppendLine("        }");
         builder.AppendLine();
         builder.AppendLine("        if (hostSet || portSet) http = true;");
-        builder.AppendLine("        if (!install && (print || client is not null || path is not null)) install = true;");
+        builder.AppendLine("        if (!install && (print || client is not null || path is not null || url is not null)) install = true;");
         builder.AppendLine();
         builder.AppendLine("        if (install)");
         builder.AppendLine("        {");
         builder.AppendLine("            if (stdio)");
         builder.AppendLine("                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions(\"mcp\", \"stdio\", \"install\", json));");
-        builder.AppendLine("            if (http)");
-        builder.AppendLine("                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions(\"mcp\", \"http\", \"install\", json));");
-        builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json));");
+        builder.AppendLine("            return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json, http, url, host, port));");
         builder.AppendLine("        }");
         builder.AppendLine();
         builder.AppendLine("        if (http)");
@@ -870,16 +889,17 @@ internal static class Emitter
     {
         return "Usage: " + appName + " mcp [--manifest] [--stdio]\n"
             + "       " + appName + " mcp --http [--host <HOST>] [--port <PORT>]\n"
-            + "       " + appName + " mcp --install [--client <CLIENT>] [--path <FILE>] [--print]\n"
+            + "       " + appName + " mcp --install [--http] [--url <URL>] [--client <CLIENT>] [--path <FILE>] [--print]\n"
             + "\n"
             + "Serve this application as Model Context Protocol (MCP) tools.\n"
             + "\n"
             + "Options:\n"
             + "      --manifest          Print the MCP tool manifest (default).\n"
             + "      --stdio             Run the MCP JSON-RPC stdio server.\n"
-            + "      --http              Run the MCP Streamable HTTP server at /mcp.\n"
+            + "      --http              Run the MCP Streamable HTTP server at /mcp; with --install, write an HTTP client configuration.\n"
             + "      --host <HOST>       HTTP bind address (default: 127.0.0.1).\n"
             + "      --port <PORT>       HTTP port (default: 3000; 0 picks a free port).\n"
+            + "      --url <URL>         Endpoint URL for --install --http (default: http://<host>:<port>/mcp).\n"
             + "      --install           Install this server in an MCP client configuration.\n"
             + "      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n"
             + "      --path <FILE>       Write to FILE instead of the client default path.\n"

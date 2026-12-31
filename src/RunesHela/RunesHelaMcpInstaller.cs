@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace RunesHela;
@@ -18,6 +19,34 @@ public static class RunesHelaMcpInstaller
     /// <returns><c>0</c> on success, or an exit code on failure.</returns>
     public static int Install(string appName, string? client, string? path, bool printOnly, bool json)
     {
+        return Install(appName, client, path, printOnly, json, http: false, url: null, host: null, port: null);
+    }
+
+    /// <summary>
+    /// Installs the current application as an MCP server in a client configuration, either as a
+    /// stdio command or as a Streamable HTTP endpoint.
+    /// </summary>
+    /// <param name="appName">The server name used as the configuration key.</param>
+    /// <param name="client">The client name, or <see langword="null"/> for <c>claude-code</c>.</param>
+    /// <param name="path">An explicit configuration file path, or <see langword="null"/> for the client default.</param>
+    /// <param name="printOnly">Whether to print the configuration instead of writing a file.</param>
+    /// <param name="json">Whether errors are written as JSON.</param>
+    /// <param name="http">Whether to configure a Streamable HTTP endpoint instead of stdio.</param>
+    /// <param name="url">An explicit endpoint URL for HTTP mode, or <see langword="null"/> to derive it.</param>
+    /// <param name="host">The HTTP bind host used to derive the endpoint URL.</param>
+    /// <param name="port">The HTTP port used to derive the endpoint URL.</param>
+    /// <returns><c>0</c> on success, or an exit code on failure.</returns>
+    public static int Install(
+        string appName,
+        string? client,
+        string? path,
+        bool printOnly,
+        bool json,
+        bool http,
+        string? url,
+        string? host,
+        int? port)
+    {
         ArgumentException.ThrowIfNullOrEmpty(appName);
 
         var normalized = NormalizeClient(client);
@@ -27,12 +56,33 @@ public static class RunesHelaMcpInstaller
             return RunesHelaErrors.UnknownMcpClient(client ?? string.Empty, json);
         }
 
-        var command = ResolveCommand(appName);
+        var isHttp = http || !string.IsNullOrEmpty(url);
+        string? endpoint = null;
+
+        if (isHttp)
+        {
+            if (!string.IsNullOrEmpty(url))
+            {
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed) ||
+                    (parsed.Scheme != Uri.UriSchemeHttp && parsed.Scheme != Uri.UriSchemeHttps))
+                {
+                    return RunesHelaErrors.InvalidValue("mcp", "url", url, "an absolute http or https URL", json);
+                }
+
+                endpoint = url;
+            }
+            else
+            {
+                endpoint = BuildEndpointUrl(host, port ?? 3000);
+            }
+        }
+
+        var command = isHttp ? string.Empty : ResolveCommand(appName);
         var console = RunesHelaConsole.Current;
 
         if (printOnly)
         {
-            console.Out.Write(BuildConfiguration(appName, command, normalized));
+            console.Out.Write(BuildConfiguration(appName, command, normalized, isHttp, endpoint));
             console.Out.Flush();
             return RunesHelaExitCode.Success;
         }
@@ -45,7 +95,7 @@ public static class RunesHelaMcpInstaller
 
             try
             {
-                content = MergeToml(target, appName, command);
+                content = MergeToml(target, appName, command, isHttp, endpoint);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -63,7 +113,7 @@ public static class RunesHelaMcpInstaller
         }
         else
         {
-            var result = MergeJson(target, appName, command, normalized, json, out var content);
+            var result = MergeJson(target, appName, command, normalized, json, isHttp, endpoint, out var content);
 
             if (result != RunesHelaExitCode.Success)
             {
@@ -90,6 +140,8 @@ public static class RunesHelaMcpInstaller
         string command,
         string client,
         bool json,
+        bool isHttp,
+        string? endpoint,
         out string? content)
     {
         content = null;
@@ -138,30 +190,46 @@ public static class RunesHelaMcpInstaller
             return RunesHelaErrors.McpConfigInvalid(target, "'" + containerKey + "' must be a JSON object.", json);
         }
 
-        container.Properties![appName] = BuildEntry(command, client);
+        container.Properties![appName] = BuildEntry(command, client, isHttp, endpoint);
         content = Serialize(root, pretty: true);
         return RunesHelaExitCode.Success;
     }
 
-    private static string BuildConfiguration(string appName, string command, string client)
+    private static string BuildConfiguration(
+        string appName,
+        string command,
+        string client,
+        bool isHttp,
+        string? endpoint)
     {
         if (client == "codex")
         {
-            return BuildTomlSection(appName, command);
+            return BuildTomlSection(appName, command, isHttp, endpoint);
         }
 
         var containerKey = client == "vscode" ? "servers" : "mcpServers";
         var container = JsonValue.Object(new Dictionary<string, JsonValue>(StringComparer.Ordinal));
-        container.Properties![appName] = BuildEntry(command, client);
+        container.Properties![appName] = BuildEntry(command, client, isHttp, endpoint);
 
         var root = JsonValue.Object(new Dictionary<string, JsonValue>(StringComparer.Ordinal));
         root.Properties![containerKey] = container;
         return Serialize(root, pretty: true);
     }
 
-    private static JsonValue BuildEntry(string command, string client)
+    private static JsonValue BuildEntry(string command, string client, bool isHttp, string? endpoint)
     {
         var properties = new Dictionary<string, JsonValue>(StringComparer.Ordinal);
+
+        if (isHttp)
+        {
+            if (client is "vscode" or "claude-code" or "claude-desktop")
+            {
+                properties["type"] = JsonValue.String("http");
+            }
+
+            properties["url"] = JsonValue.String(endpoint ?? string.Empty);
+            return JsonValue.Object(properties);
+        }
 
         if (client == "vscode")
         {
@@ -178,9 +246,41 @@ public static class RunesHelaMcpInstaller
         return JsonValue.Object(properties);
     }
 
-    private static string MergeToml(string target, string appName, string command)
+    private static string BuildEndpointUrl(string? host, int port)
     {
-        var section = BuildTomlSection(appName, command);
+        var trimmed = string.IsNullOrWhiteSpace(host) ? "127.0.0.1" : host.Trim();
+
+        if (string.Equals(trimmed, "0.0.0.0", StringComparison.Ordinal) ||
+            string.Equals(trimmed, "any", StringComparison.OrdinalIgnoreCase) ||
+            trimmed == "*")
+        {
+            trimmed = "127.0.0.1";
+        }
+        else if (trimmed == "::" || trimmed == "[::]" || trimmed == "::0")
+        {
+            trimmed = "::1";
+        }
+        else if (string.Equals(trimmed, "localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = "127.0.0.1";
+        }
+
+        if (trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.EndsWith("]", StringComparison.Ordinal))
+        {
+            trimmed = trimmed.Substring(1, trimmed.Length - 2);
+        }
+
+        if (trimmed.Contains(':', StringComparison.Ordinal))
+        {
+            trimmed = "[" + trimmed + "]";
+        }
+
+        return "http://" + trimmed + ":" + port.ToString(CultureInfo.InvariantCulture) + "/mcp";
+    }
+
+    private static string MergeToml(string target, string appName, string command, bool isHttp, string? endpoint)
+    {
+        var section = BuildTomlSection(appName, command, isHttp, endpoint);
 
         if (!File.Exists(target))
         {
@@ -249,12 +349,21 @@ public static class RunesHelaMcpInstaller
         return joined;
     }
 
-    private static string BuildTomlSection(string appName, string command)
+    private static string BuildTomlSection(string appName, string command, bool isHttp, string? endpoint)
     {
         var builder = new StringBuilder();
         builder.Append("[mcp_servers.").Append(TomlQuote(appName)).AppendLine("]");
-        builder.Append("command = ").AppendLine(TomlQuote(command));
-        builder.AppendLine("args = [\"mcp\", \"--stdio\"]");
+
+        if (isHttp)
+        {
+            builder.Append("url = ").AppendLine(TomlQuote(endpoint ?? string.Empty));
+        }
+        else
+        {
+            builder.Append("command = ").AppendLine(TomlQuote(command));
+            builder.AppendLine("args = [\"mcp\", \"--stdio\"]");
+        }
+
         return builder.ToString();
     }
 

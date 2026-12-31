@@ -21,7 +21,7 @@ internal static class __RunesHelaEntry
     private const string ManRoff = ".TH \"TESTASSEMBLY\" \"1\" \"\" \"TestAssembly\" \"TestAssembly Manual\"\n.SH NAME\nTestAssembly \\- command-line application\n.SH SYNOPSIS\n.B TestAssembly\n[\\fIcommand\\fR] [\\fIoptions\\fR]\n.SH COMMANDS\n.TP\n.B purge\nPurges a target.\n.RS\n.SH ARGUMENTS\n.TP\n.B \\fITARGET\\fR\nTarget to purge.\n.RE\n";
     private const string ConfigSchema = "{\"schemaVersion\":\"1.0\",\"kind\":\"config\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"TestAssembly.config.schema.json\",\"title\":\"TestAssembly configuration\",\"type\":\"object\",\"additionalProperties\":true,\"properties\":{}}";
     private const string McpManifest = "{\"schemaVersion\":\"1.0\",\"kind\":\"mcp\",\"application\":\"TestAssembly\",\"tools\":[{\"name\":\"purge\",\"description\":\"Purges a target.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"target\":{\"type\":\"string\",\"description\":\"Target to purge.\",\"x-runeshela-position\":0},\"yes\":{\"type\":\"boolean\",\"description\":\"Confirm the destructive operation.\",\"x-runeshela-global\":\"yes\"}},\"required\":[],\"additionalProperties\":false},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"exitCode\":{\"type\":\"integer\",\"description\":\"Process exit code.\"}},\"required\":[\"exitCode\"],\"additionalProperties\":false},\"annotations\":{\"title\":\"purge\",\"readOnlyHint\":false,\"destructiveHint\":true,\"idempotentHint\":false,\"openWorldHint\":true},\"x-runeshela-path\":\"purge\"}],\"prompts\":[{\"name\":\"purge\",\"title\":\"purge\",\"description\":\"Purges a target.\",\"arguments\":[{\"name\":\"request\",\"description\":\"What you want the command to do.\",\"required\":false}],\"x-runeshela-path\":\"purge\",\"x-runeshela-message\":\"Use the `TestAssembly purge` command.\\n\\nUsage: TestAssembly purge [<TARGET>] [options]\\n\\nPurges a target.\\n\\nArguments:\\n  [<TARGET>]  Target to purge. [default: all]\\n\\nOptions:\\n  -y, --yes              Confirm the destructive operation.\\n      --no-input         Disable interactive prompts.\\n      --config <PATH>    Read configuration from PATH.\\n      --format <FORMAT>  Output format: text, plain, json, ndjson, table.\\n      --fields <FIELDS>  Select and order output fields, comma-separated.\\n      --no-header        Omit table headers.\\n      --pretty           Pretty-print JSON output.\\n  -h, --help             Show help.\\n\\nExit codes:\\n  0  Success\\n  1  Failure\\n  2  Usage error\\n\\nWhen ready, call the `purge` MCP tool with the matching arguments.\"}]}";
-    private const string McpHelpText = "Usage: TestAssembly mcp [--manifest] [--stdio]\n       TestAssembly mcp --http [--host <HOST>] [--port <PORT>]\n       TestAssembly mcp --install [--client <CLIENT>] [--path <FILE>] [--print]\n\nServe this application as Model Context Protocol (MCP) tools.\n\nOptions:\n      --manifest          Print the MCP tool manifest (default).\n      --stdio             Run the MCP JSON-RPC stdio server.\n      --http              Run the MCP Streamable HTTP server at /mcp.\n      --host <HOST>       HTTP bind address (default: 127.0.0.1).\n      --port <PORT>       HTTP port (default: 3000; 0 picks a free port).\n      --install           Install this server in an MCP client configuration.\n      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n      --path <FILE>       Write to FILE instead of the client default path.\n      --print             Print the configuration without writing files.\n  -h, --help              Show help.";
+    private const string McpHelpText = "Usage: TestAssembly mcp [--manifest] [--stdio]\n       TestAssembly mcp --http [--host <HOST>] [--port <PORT>]\n       TestAssembly mcp --install [--http] [--url <URL>] [--client <CLIENT>] [--path <FILE>] [--print]\n\nServe this application as Model Context Protocol (MCP) tools.\n\nOptions:\n      --manifest          Print the MCP tool manifest (default).\n      --stdio             Run the MCP JSON-RPC stdio server.\n      --http              Run the MCP Streamable HTTP server at /mcp; with --install, write an HTTP client configuration.\n      --host <HOST>       HTTP bind address (default: 127.0.0.1).\n      --port <PORT>       HTTP port (default: 3000; 0 picks a free port).\n      --url <URL>         Endpoint URL for --install --http (default: http://<host>:<port>/mcp).\n      --install           Install this server in an MCP client configuration.\n      --client <CLIENT>   Client: claude-code (default), claude-desktop, cursor, vscode, codex.\n      --path <FILE>       Write to FILE instead of the client default path.\n      --print             Print the configuration without writing files.\n  -h, --help              Show help.";
     private const string HelpText0 = "Usage: TestAssembly purge [<TARGET>] [options]\n\nPurges a target.\n\nArguments:\n  [<TARGET>]  Target to purge. [default: all]\n\nOptions:\n  -y, --yes              Confirm the destructive operation.\n      --no-input         Disable interactive prompts.\n      --config <PATH>    Read configuration from PATH.\n      --format <FORMAT>  Output format: text, plain, json, ndjson, table.\n      --fields <FIELDS>  Select and order output fields, comma-separated.\n      --no-header        Omit table headers.\n      --pretty           Pretty-print JSON output.\n  -h, --help             Show help.\n\nExit codes:\n  0  Success\n  1  Failure\n  2  Usage error";
     private const string HelpJson0 = "{\"schemaVersion\":\"1.0\",\"kind\":\"command\",\"name\":\"purge\",\"path\":\"purge\",\"description\":\"Purges a target.\",\"aliases\":[],\"hidden\":false,\"destructive\":true,\"arguments\":[{\"name\":\"TARGET\",\"position\":0,\"type\":\"string\",\"required\":false,\"params\":false,\"hasDefault\":true,\"default\":\"all\",\"description\":\"Target to purge.\"}],\"options\":[{\"name\":\"yes\",\"short\":\"y\",\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Confirm the destructive operation.\"},{\"name\":\"no-input\",\"short\":null,\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Disable interactive prompts.\"},{\"name\":\"config\",\"short\":null,\"aliases\":[],\"type\":\"string\",\"valueName\":\"PATH\",\"flag\":false,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":\"RHL_CONFIG\",\"secret\":false,\"hidden\":false,\"description\":\"Read configuration from PATH.\"},{\"name\":\"format\",\"short\":null,\"aliases\":[],\"type\":\"string\",\"valueName\":\"FORMAT\",\"flag\":false,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Output format: text, plain, json, ndjson, table.\"},{\"name\":\"fields\",\"short\":null,\"aliases\":[],\"type\":\"string\",\"valueName\":\"FIELDS\",\"flag\":false,\"negatable\":false,\"repeatable\":true,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Select and order output fields, comma-separated.\"},{\"name\":\"no-header\",\"short\":null,\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Omit table headers.\"},{\"name\":\"pretty\",\"short\":null,\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Pretty-print JSON output.\"},{\"name\":\"help\",\"short\":\"h\",\"aliases\":[],\"type\":\"bool\",\"valueName\":null,\"flag\":true,\"negatable\":false,\"repeatable\":false,\"required\":false,\"hasDefault\":false,\"default\":null,\"configKey\":null,\"env\":null,\"secret\":false,\"hidden\":false,\"description\":\"Show help.\"}],\"commands\":[],\"examples\":[],\"exitCodes\":[{\"code\":0,\"description\":\"Success\"},{\"code\":1,\"description\":\"Failure\"},{\"code\":2,\"description\":\"Usage error\"}]}";
 
@@ -381,6 +381,7 @@ internal static class __RunesHelaEntry
         var portSet = false;
         string? client = null;
         string? path = null;
+        string? url = null;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -472,19 +473,37 @@ internal static class __RunesHelaEntry
                 continue;
             }
 
+            if (arg == "--url")
+            {
+                if (i + 1 >= args.Length || args[i + 1].Length == 0)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue("mcp", "url", json));
+                url = args[++i];
+                if (!global::System.Uri.TryCreate(url, global::System.UriKind.Absolute, out var parsedUrl) || (parsedUrl.Scheme != global::System.Uri.UriSchemeHttp && parsedUrl.Scheme != global::System.Uri.UriSchemeHttps))
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue("mcp", "url", url, "an absolute http or https URL", json));
+                continue;
+            }
+
+            if (arg.StartsWith("--url=", StringComparison.Ordinal))
+            {
+                if (arg.Length == 6)
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue("mcp", "url", json));
+                url = arg.Substring(6);
+                if (!global::System.Uri.TryCreate(url, global::System.UriKind.Absolute, out var parsedUrl) || (parsedUrl.Scheme != global::System.Uri.UriSchemeHttp && parsedUrl.Scheme != global::System.Uri.UriSchemeHttps))
+                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.InvalidValue("mcp", "url", url, "an absolute http or https URL", json));
+                continue;
+            }
+
             return new ValueTask<int>(global::RunesHela.RunesHelaErrors.UnknownOption("mcp", arg.TrimStart('-'), json));
         }
 
         if (hostSet || portSet) http = true;
-        if (!install && (print || client is not null || path is not null)) install = true;
+        if (!install && (print || client is not null || path is not null || url is not null)) install = true;
 
         if (install)
         {
             if (stdio)
                 return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions("mcp", "stdio", "install", json));
-            if (http)
-                return new ValueTask<int>(global::RunesHela.RunesHelaErrors.ConflictingOptions("mcp", "http", "install", json));
-            return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json));
+            return new ValueTask<int>(global::RunesHela.RunesHelaMcpInstaller.Install(AppName, client, path, print, json, http, url, host, port));
         }
 
         if (http)

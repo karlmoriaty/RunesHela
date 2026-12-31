@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.6.0。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.7.0。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -150,6 +150,8 @@ app mcp --stdio                    # 基于 stdin/stdout 的 JSON-RPC 2.0 server
 app mcp --http                     # Streamable HTTP server：http://127.0.0.1:3000/mcp
 app mcp --http --host 0.0.0.0 --port 8080
 app mcp --install                  # 注册到 ./.mcp.json（Claude Code）
+app mcp --install --http           # 改为写入 HTTP 端点配置
+app mcp --install --url https://example.com/mcp --print
 app mcp --install --client cursor
 app mcp --install --client codex   # ~/.codex/config.toml
 app mcp --install --print          # 只打印配置，不写文件
@@ -169,7 +171,7 @@ app mcp --install --print          # 只打印配置，不写文件
   `_meta.progressToken` 驱动的 `notifications/progress`，以及
   `RunesHelaMcpNotifications.Notify*ListChanged()` 通过 stdio 或 HTTP SSE 流广播列表变更。
 - `--install` 合并已有 JSON/TOML 配置，支持 `claude-code`、`claude-desktop`、`cursor`、
-  `vscode`、`codex`。
+  `vscode`、`codex`；`--install --http`（或 `--url`）写入 `type: "http"` + `url` 的远程端点条目。
 
 详见 [MCP 与 Agent 指南](docs/guide/mcp-and-agents.md)。
 
@@ -227,7 +229,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.6.0`。
+  大改动进第二位。当前版本为 `1.7.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。

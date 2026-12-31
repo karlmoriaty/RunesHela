@@ -228,8 +228,9 @@ app mcp --port 3000
 
 `--http` starts a dependency-free Streamable HTTP server on `127.0.0.1:3000` by default.
 `--host` and `--port` imply `--http`; `--port 0` picks an ephemeral port, and the actual
-address is written to stderr on startup. `--http` cannot be combined with `--stdio` or
-`--install`. Press Ctrl+C (or cancel the application token) to shut down cleanly.
+address is written to stderr on startup. `--http` cannot be combined with `--stdio`; combined
+with `--install` it writes an HTTP client configuration instead of starting the server.
+Press Ctrl+C (or cancel the application token) to shut down cleanly.
 
 - Endpoint: `POST /mcp` ( `/` is accepted as an alias). Query strings are ignored.
 - Request body: one JSON-RPC message with `Content-Type: application/json`; chunked transfer
@@ -297,6 +298,9 @@ app mcp --install --client claude-desktop
 app mcp --install --client codex
 app mcp --install --client vscode --path ./custom/mcp.json
 app mcp --install --print
+app mcp --install --http
+app mcp --install --http --host 0.0.0.0 --port 8080
+app mcp --install --url https://example.com/mcp --print
 ```
 
 `--install` registers the current executable with `args: ["mcp", "--stdio"]`, merges into an
@@ -310,9 +314,28 @@ existing configuration instead of overwriting it, and prints the target path.
 | `claude-desktop` | Windows `%APPDATA%\Claude\claude_desktop_config.json`; macOS `~/Library/Application Support/Claude/claude_desktop_config.json`; Linux `~/.config/Claude/claude_desktop_config.json` | `mcpServers` |
 | `codex` | `~/.codex/config.toml` | `[mcp_servers."<name>"]` |
 
+#### HTTP (remote) installation
+
+Add `--http` to `--install` to register the Streamable HTTP endpoint instead of a stdio
+command. The default endpoint is `http://127.0.0.1:3000/mcp`, derived from `--host` and
+`--port` (wildcard hosts such as `0.0.0.0` or `::` are normalized to loopback for the
+client URL). `--url <URL>` overrides the endpoint and implies `--install`; it must be an
+absolute `http` or `https` URL (otherwise exit code `2` with `RHL_USAGE_INVALID_VALUE`).
+
+| Client | HTTP entry |
+|---|---|
+| `claude-code` | `{"type":"http","url":"http://127.0.0.1:3000/mcp"}` under `mcpServers` |
+| `claude-desktop` | `{"type":"http","url":"..."}` under `mcpServers` |
+| `cursor` | `{"url":"..."}` under `mcpServers` |
+| `vscode` | `{"type":"http","url":"..."}` under `servers` |
+| `codex` | `[mcp_servers."<name>"]` with `url = "..."` |
+
+HTTP installation merges into existing configurations exactly like stdio installation and
+supports `--path` and `--print`.
+
 Options: `--client <CLIENT>` selects the client, `--path <FILE>` overrides the target file,
-`--print` prints the configuration without writing files. Passing `--client`, `--path`, or
-`--print` implies `--install`. `--install` cannot be combined with `--stdio`.
+`--print` prints the configuration without writing files. Passing `--client`, `--path`,
+`--print`, or `--url` implies `--install`. `--install` cannot be combined with `--stdio`.
 An existing invalid JSON/TOML configuration fails with exit code `3` and is left untouched.
 
 ## Protocol errors versus command failures

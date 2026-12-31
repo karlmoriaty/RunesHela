@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.6.0 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.7.0 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -160,6 +160,8 @@ app mcp --stdio                    # JSON-RPC 2.0 server over stdin/stdout
 app mcp --http                     # Streamable HTTP server at http://127.0.0.1:3000/mcp
 app mcp --http --host 0.0.0.0 --port 8080
 app mcp --install                  # register in ./.mcp.json (Claude Code)
+app mcp --install --http           # register the HTTP endpoint instead of stdio
+app mcp --install --url https://example.com/mcp --print
 app mcp --install --client cursor
 app mcp --install --client codex   # ~/.codex/config.toml
 app mcp --install --print          # print configuration without writing
@@ -180,7 +182,8 @@ app mcp --install --print          # print configuration without writing
   `_meta.progressToken` driven `notifications/progress`, and
   `RunesHelaMcpNotifications.Notify*ListChanged()` broadcasts over stdio or HTTP SSE streams.
 - `--install` merges into existing JSON/TOML configurations for `claude-code`,
-  `claude-desktop`, `cursor`, `vscode`, and `codex`.
+  `claude-desktop`, `cursor`, `vscode`, and `codex`; `--install --http` (or `--url`) writes a
+  remote HTTP endpoint entry with `type: "http"` and `url`.
 
 See the [MCP guide](docs/guide/mcp-and-agents.md).
 
@@ -241,7 +244,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.6.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.7.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor

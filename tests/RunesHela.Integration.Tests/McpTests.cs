@@ -414,6 +414,126 @@ public sealed class McpTests
     }
 
     [Fact]
+    public async Task InstallHttpPrintsUrlConfigurationsPerClient()
+    {
+        var claudeCode = await Cli.RunAsync(new[] { "mcp", "--install", "--http", "--print" });
+
+        Assert.Equal(0, claudeCode.ExitCode);
+
+        using (var document = JsonDocument.Parse(claudeCode.Out))
+        {
+            var server = document.RootElement
+                .GetProperty("mcpServers")
+                .GetProperty("RunesHela.Integration.Tests");
+
+            Assert.Equal("http", server.GetProperty("type").GetString());
+            Assert.Equal("http://127.0.0.1:3000/mcp", server.GetProperty("url").GetString());
+            Assert.False(server.TryGetProperty("command", out _));
+        }
+
+        var cursor = await Cli.RunAsync(new[] { "mcp", "--install", "--http", "--client", "cursor", "--print" });
+
+        using (var document = JsonDocument.Parse(cursor.Out))
+        {
+            var server = document.RootElement
+                .GetProperty("mcpServers")
+                .GetProperty("RunesHela.Integration.Tests");
+
+            Assert.Equal("http://127.0.0.1:3000/mcp", server.GetProperty("url").GetString());
+            Assert.False(server.TryGetProperty("type", out _));
+        }
+
+        var vscode = await Cli.RunAsync(new[] { "mcp", "--install", "--http", "--client", "vscode", "--print" });
+
+        using (var document = JsonDocument.Parse(vscode.Out))
+        {
+            var server = document.RootElement
+                .GetProperty("servers")
+                .GetProperty("RunesHela.Integration.Tests");
+
+            Assert.Equal("http", server.GetProperty("type").GetString());
+            Assert.Equal("http://127.0.0.1:3000/mcp", server.GetProperty("url").GetString());
+        }
+
+        var codex = await Cli.RunAsync(new[] { "mcp", "--install", "--http", "--client", "codex", "--print" });
+
+        Assert.Equal(0, codex.ExitCode);
+        Assert.Contains("[mcp_servers.\"RunesHela.Integration.Tests\"]", codex.Out);
+        Assert.Contains("url = \"http://127.0.0.1:3000/mcp\"", codex.Out);
+        Assert.DoesNotContain("command =", codex.Out);
+
+        var custom = await Cli.RunAsync(new[]
+        {
+            "mcp", "--install", "--http", "--host", "0.0.0.0", "--port", "8080", "--print",
+        });
+
+        Assert.Equal(0, custom.ExitCode);
+        Assert.Contains("http://127.0.0.1:8080/mcp", custom.Out);
+
+        var explicitUrl = await Cli.RunAsync(new[]
+        {
+            "mcp", "--install", "--url", "https://mcp.example.com/mcp", "--print",
+        });
+
+        Assert.Equal(0, explicitUrl.ExitCode);
+        Assert.Contains("https://mcp.example.com/mcp", explicitUrl.Out);
+        Assert.Contains("\"type\": \"http\"", explicitUrl.Out);
+    }
+
+    [Fact]
+    public async Task InstallHttpWritesAndMergesJsonAndToml()
+    {
+        var directory = CreateTemporaryDirectory();
+        var jsonPath = Path.Combine(directory, ".mcp.json");
+        var tomlPath = Path.Combine(directory, "config.toml");
+
+        try
+        {
+            File.WriteAllText(jsonPath, """{"mcpServers":{"other":{"command":"other"}}}""");
+
+            var jsonResult = await Cli.RunAsync(new[]
+            {
+                "mcp", "--install", "--http", "--client", "claude-code",
+                "--url", "http://127.0.0.1:9000/mcp", "--path", jsonPath,
+            });
+
+            Assert.Equal(0, jsonResult.ExitCode);
+
+            using (var document = JsonDocument.Parse(File.ReadAllText(jsonPath)))
+            {
+                var root = document.RootElement;
+                Assert.Equal(
+                    "other",
+                    root.GetProperty("mcpServers").GetProperty("other").GetProperty("command").GetString());
+
+                var server = root.GetProperty("mcpServers").GetProperty("RunesHela.Integration.Tests");
+                Assert.Equal("http", server.GetProperty("type").GetString());
+                Assert.Equal("http://127.0.0.1:9000/mcp", server.GetProperty("url").GetString());
+            }
+
+            File.WriteAllText(tomlPath, "model = \"o3\"\n");
+
+            var tomlResult = await Cli.RunAsync(new[]
+            {
+                "mcp", "--install", "--http", "--client", "codex",
+                "--host", "127.0.0.1", "--port", "9100", "--path", tomlPath,
+            });
+
+            Assert.Equal(0, tomlResult.ExitCode);
+
+            var toml = File.ReadAllText(tomlPath);
+            Assert.Contains("model = \"o3\"", toml);
+            Assert.Contains("[mcp_servers.\"RunesHela.Integration.Tests\"]", toml);
+            Assert.Contains("url = \"http://127.0.0.1:9100/mcp\"", toml);
+            Assert.DoesNotContain("command =", toml);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task McpHelpAndUsageErrorsAreStructured()
     {
         var help = await Cli.RunAsync(new[] { "mcp", "--help" });

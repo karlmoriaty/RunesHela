@@ -625,14 +625,25 @@ public sealed class HttpMcpTests
         Assert.Contains("--http", help.Out);
         Assert.Contains("--host <HOST>", help.Out);
         Assert.Contains("--port <PORT>", help.Out);
+        Assert.Contains("--url <URL>", help.Out);
 
         var conflict = await Cli.RunAsync(new[] { "mcp", "--http", "--stdio" });
         Assert.Equal(2, conflict.ExitCode);
         Assert.Contains("Option '--stdio' cannot be combined with '--http'.", conflict.NormalizedError);
 
-        var installConflict = await Cli.RunAsync(new[] { "mcp", "--http", "--install" });
-        Assert.Equal(2, installConflict.ExitCode);
-        Assert.Contains("Option '--http' cannot be combined with '--install'.", installConflict.NormalizedError);
+        var installPrint = await Cli.RunAsync(new[] { "mcp", "--install", "--http", "--print" });
+        Assert.Equal(0, installPrint.ExitCode);
+        Assert.Contains("\"type\": \"http\"", installPrint.Out);
+        Assert.Contains("http://127.0.0.1:3000/mcp", installPrint.Out);
+
+        var invalidUrl = await Cli.RunAsync(new[] { "mcp", "--install", "--url", "ftp://example.com" });
+        Assert.Equal(2, invalidUrl.ExitCode);
+        Assert.Contains("Invalid value 'ftp://example.com' for option '--url'.", invalidUrl.NormalizedError);
+        Assert.Contains("an absolute http or https URL", invalidUrl.NormalizedError);
+
+        var missingUrl = await Cli.RunAsync(new[] { "mcp", "--install", "--url" });
+        Assert.Equal(2, missingUrl.ExitCode);
+        Assert.Contains("Option '--url' requires a value.", missingUrl.NormalizedError);
 
         var invalidPort = await Cli.RunAsync(new[] { "mcp", "--http", "--port", "99999" });
         Assert.Equal(2, invalidPort.ExitCode);
