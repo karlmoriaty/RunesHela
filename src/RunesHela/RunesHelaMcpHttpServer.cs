@@ -324,16 +324,22 @@ internal static class RunesHelaMcpHttpServer
 
         if (string.Equals(method, "GET", StringComparison.Ordinal))
         {
-            var allow = new Dictionary<string, string>(StringComparer.Ordinal) { ["Allow"] = "POST, DELETE" };
-            await WriteJsonErrorAsync(
-                stream,
-                405,
-                "Method Not Allowed",
-                null,
-                -32600,
-                "Server-sent events are not offered on this endpoint.",
-                allow,
-                cancellationToken).ConfigureAwait(false);
+            if (!headers.TryGetValue("Accept", out var getAccept) ||
+                !getAccept.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase))
+            {
+                await WriteJsonErrorAsync(
+                    stream,
+                    406,
+                    "Not Acceptable",
+                    null,
+                    -32600,
+                    "Accept must include text/event-stream.",
+                    null,
+                    cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            await HandleSseStreamAsync(stream, state, sessionId, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -373,6 +379,8 @@ internal static class RunesHelaMcpHttpServer
                 cancellationToken).ConfigureAwait(false);
             return;
         }
+
+        var preferSse = headers.TryGetValue("Accept", out var acceptHeader) && PrefersEventStream(acceptHeader);
 
         byte[] bodyBytes;
 
@@ -503,56 +511,66 @@ internal static class RunesHelaMcpHttpServer
                 {
                     ["Mcp-Session-Id"] = newSessionId,
                 };
-                await WriteJsonAsync(
+                await WriteRpcAsync(
                     stream,
                     RunesHelaMcpServer.Result(id, result),
                     extra,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
             }
 
             case "ping":
-                await WriteJsonAsync(stream, RunesHelaMcpServer.Result(id, "{}"), null, cancellationToken)
-                    .ConfigureAwait(false);
+                await WriteRpcAsync(
+                    stream,
+                    RunesHelaMcpServer.Result(id, "{}"),
+                    null,
+                    preferSse,
+                    cancellationToken).ConfigureAwait(false);
                 return;
 
             case "tools/list":
-                await WriteJsonAsync(
+                await WriteRpcAsync(
                     stream,
                     RunesHelaMcpServer.Result(id, "{\"tools\":" + JsonWriter.ToJson(state.ToolsElement) + "}"),
                     null,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
 
             case "resources/list":
-                await WriteJsonAsync(
+                await WriteRpcAsync(
                     stream,
                     RunesHelaMcpServer.Result(id, RunesHelaMcpServer.BuildResourceList(state.Resources)),
                     null,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
 
             case "resources/read":
-                await WriteJsonAsync(
+                await WriteRpcAsync(
                     stream,
                     RunesHelaMcpServer.BuildResourceReadResponse(id, root, state.Resources),
                     null,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
 
             case "prompts/list":
-                await WriteJsonAsync(
+                await WriteRpcAsync(
                     stream,
                     RunesHelaMcpServer.Result(id, RunesHelaMcpServer.BuildPromptsListResult(state.Prompts)),
                     null,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
 
             case "prompts/get":
-                await WriteJsonAsync(
+                await WriteRpcAsync(
                     stream,
                     RunesHelaMcpServer.BuildPromptGetResponse(id, root, state.PromptIndex),
                     null,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
 
@@ -560,14 +578,12 @@ internal static class RunesHelaMcpHttpServer
             {
                 if (!RunesHelaMcpServer.TryGetToolCall(root, state.Tools, out var args, out var error))
                 {
-                    await WriteJsonErrorAsync(
+                    await WriteRpcErrorAsync(
                         stream,
-                        200,
-                        "OK",
                         id,
                         -32602,
                         error!,
-                        null,
+                        preferSse,
                         cancellationToken).ConfigureAwait(false);
                     return;
                 }
@@ -576,6 +592,12 @@ internal static class RunesHelaMcpHttpServer
                 using var requestCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 state.RegisterPending(pendingKey, requestCts);
 
+                if (preferSse)
+                {
+                    await WriteSseStartAsync(stream, null, keepAlive: false, cancellationToken).ConfigureAwait(false);
+                    await WriteSseChunkAsync(stream, ": accepted\n\n", cancellationToken).ConfigureAwait(false);
+                }
+
                 try
                 {
                     var (exitCode, stdout, stderr) =
@@ -583,16 +605,32 @@ internal static class RunesHelaMcpHttpServer
 
                     if (requestCts.Token.IsCancellationRequested)
                     {
-                        await WriteResponseAsync(stream, 202, "Accepted", null, string.Empty, null, cancellationToken)
-                            .ConfigureAwait(false);
+                        if (preferSse)
+                        {
+                            await EndSseAsync(stream).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await WriteResponseAsync(stream, 202, "Accepted", null, string.Empty, null, cancellationToken)
+                                .ConfigureAwait(false);
+                        }
+
                         return;
                     }
 
-                    await WriteJsonAsync(
-                        stream,
-                        RunesHelaMcpServer.Result(id, RunesHelaMcpServer.BuildToolResult(stdout, stderr, exitCode)),
-                        null,
-                        cancellationToken).ConfigureAwait(false);
+                    var response = RunesHelaMcpServer.Result(
+                        id,
+                        RunesHelaMcpServer.BuildToolResult(stdout, stderr, exitCode));
+
+                    if (preferSse)
+                    {
+                        await WriteSseEventAsync(stream, response, cancellationToken).ConfigureAwait(false);
+                        await EndSseAsync(stream).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await WriteJsonAsync(stream, response, null, cancellationToken).ConfigureAwait(false);
+                    }
                 }
                 finally
                 {
@@ -604,14 +642,12 @@ internal static class RunesHelaMcpHttpServer
 
             default:
             {
-                await WriteJsonErrorAsync(
+                await WriteRpcErrorAsync(
                     stream,
-                    200,
-                    "OK",
                     id,
                     -32601,
                     "Method not found: " + rpcMethod,
-                    null,
+                    preferSse,
                     cancellationToken).ConfigureAwait(false);
                 return;
             }
@@ -737,6 +773,163 @@ internal static class RunesHelaMcpHttpServer
         return accept.Contains("application/json", StringComparison.OrdinalIgnoreCase) ||
                accept.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase) ||
                accept.Contains("*/*", StringComparison.Ordinal);
+    }
+
+    private static bool PrefersEventStream(string accept)
+    {
+        var sse = accept.IndexOf("text/event-stream", StringComparison.OrdinalIgnoreCase);
+
+        if (sse < 0)
+        {
+            return false;
+        }
+
+        var json = accept.IndexOf("application/json", StringComparison.OrdinalIgnoreCase);
+        return json < 0 || sse < json;
+    }
+
+    private static async Task HandleSseStreamAsync(
+        Stream stream,
+        HttpState state,
+        string? sessionId,
+        CancellationToken cancellationToken)
+    {
+        var streamCts = state.RegisterSseStream(sessionId);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, streamCts.Token);
+
+        try
+        {
+            await WriteSseStartAsync(stream, null, keepAlive: true, linked.Token).ConfigureAwait(false);
+            await WriteSseChunkAsync(stream, ": connected\n\n", linked.Token).ConfigureAwait(false);
+
+            while (!linked.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(15), linked.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+
+                await WriteSseChunkAsync(stream, ": keep-alive\n\n", linked.Token).ConfigureAwait(false);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            await EndSseAsync(stream).ConfigureAwait(false);
+            state.UnregisterSseStream(sessionId, streamCts);
+        }
+    }
+
+    private static Task WriteRpcAsync(
+        Stream stream,
+        string response,
+        Dictionary<string, string>? extraHeaders,
+        bool sse,
+        CancellationToken cancellationToken)
+    {
+        if (!sse)
+        {
+            return WriteJsonAsync(stream, response, extraHeaders, cancellationToken);
+        }
+
+        return WriteSseSingleAsync(stream, response, extraHeaders, cancellationToken);
+    }
+
+    private static Task WriteRpcErrorAsync(
+        Stream stream,
+        JsonValue? id,
+        int code,
+        string message,
+        bool sse,
+        CancellationToken cancellationToken)
+    {
+        return WriteRpcAsync(
+            stream,
+            RunesHelaMcpServer.Error(id, code, message),
+            null,
+            sse,
+            cancellationToken);
+    }
+
+    private static async Task WriteSseSingleAsync(
+        Stream stream,
+        string message,
+        Dictionary<string, string>? extraHeaders,
+        CancellationToken cancellationToken)
+    {
+        await WriteSseStartAsync(stream, extraHeaders, keepAlive: false, cancellationToken).ConfigureAwait(false);
+        await WriteSseEventAsync(stream, message, cancellationToken).ConfigureAwait(false);
+        await EndSseAsync(stream).ConfigureAwait(false);
+    }
+
+    private static async Task WriteSseStartAsync(
+        Stream stream,
+        Dictionary<string, string>? extraHeaders,
+        bool keepAlive,
+        CancellationToken cancellationToken)
+    {
+        var builder = new StringBuilder();
+        builder.Append("HTTP/1.1 200 OK\r\n");
+        builder.Append("Content-Type: text/event-stream\r\n");
+        builder.Append("Cache-Control: no-cache\r\n");
+        builder.Append("Transfer-Encoding: chunked\r\n");
+        builder.Append(keepAlive ? "Connection: keep-alive\r\n" : "Connection: close\r\n");
+
+        if (extraHeaders is not null)
+        {
+            foreach (var header in extraHeaders)
+            {
+                builder.Append(header.Key).Append(": ").Append(header.Value).Append("\r\n");
+            }
+        }
+
+        builder.Append("\r\n");
+        var headerBytes = Encoding.ASCII.GetBytes(builder.ToString());
+        await stream.WriteAsync(headerBytes.AsMemory(), cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task WriteSseChunkAsync(Stream stream, string text, CancellationToken cancellationToken)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var prefix = Encoding.ASCII.GetBytes(bytes.Length.ToString("x", CultureInfo.InvariantCulture) + "\r\n");
+        await stream.WriteAsync(prefix.AsMemory(), cancellationToken).ConfigureAwait(false);
+        await stream.WriteAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false);
+        await stream.WriteAsync(new byte[] { (byte)'\r', (byte)'\n' }.AsMemory(), cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task WriteSseEventAsync(Stream stream, string message, CancellationToken cancellationToken)
+    {
+        return WriteSseChunkAsync(stream, "event: message\ndata: " + message + "\n\n", cancellationToken);
+    }
+
+    private static async Task EndSseAsync(Stream stream)
+    {
+        try
+        {
+            var end = Encoding.ASCII.GetBytes("0\r\n\r\n");
+            await stream.WriteAsync(end.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            await stream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private static async Task<byte[]> ReadChunkedBodyAsync(BodyReader reader, CancellationToken cancellationToken)
@@ -893,6 +1086,8 @@ internal static class RunesHelaMcpHttpServer
         private readonly HashSet<string> _sessions = new(StringComparer.Ordinal);
         private readonly object _connectionsLock = new();
         private readonly List<Task> _connections = new();
+        private readonly object _streamsLock = new();
+        private readonly Dictionary<string, List<CancellationTokenSource>> _sseStreams = new(StringComparer.Ordinal);
 
         public HttpState(
             string appName,
@@ -1008,6 +1203,75 @@ internal static class RunesHelaMcpHttpServer
                 {
                 }
             }
+
+            CancelSseStreams(sessionId);
+        }
+
+        public CancellationTokenSource RegisterSseStream(string? sessionId)
+        {
+            var cts = new CancellationTokenSource();
+            var key = sessionId ?? string.Empty;
+
+            lock (_streamsLock)
+            {
+                if (!_sseStreams.TryGetValue(key, out var list))
+                {
+                    list = new List<CancellationTokenSource>();
+                    _sseStreams[key] = list;
+                }
+
+                list.Add(cts);
+            }
+
+            return cts;
+        }
+
+        public void UnregisterSseStream(string? sessionId, CancellationTokenSource cts)
+        {
+            var key = sessionId ?? string.Empty;
+
+            lock (_streamsLock)
+            {
+                if (_sseStreams.TryGetValue(key, out var list))
+                {
+                    list.Remove(cts);
+
+                    if (list.Count == 0)
+                    {
+                        _sseStreams.Remove(key);
+                    }
+                }
+            }
+
+            cts.Dispose();
+        }
+
+        public void CancelSseStreams(string? sessionId)
+        {
+            var key = sessionId ?? string.Empty;
+            List<CancellationTokenSource> toCancel;
+
+            lock (_streamsLock)
+            {
+                if (!_sseStreams.TryGetValue(key, out var list))
+                {
+                    return;
+                }
+
+                toCancel = new List<CancellationTokenSource>(list);
+                _sseStreams.Remove(key);
+            }
+
+            foreach (var cts in toCancel)
+            {
+                try
+                {
+                    cts.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
         }
 
         public void RegisterPending(string key, CancellationTokenSource cts)
@@ -1071,6 +1335,31 @@ internal static class RunesHelaMcpHttpServer
             }
 
             foreach (var cts in toCancel)
+            {
+                try
+                {
+                    cts.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+
+            List<CancellationTokenSource> streams;
+
+            lock (_streamsLock)
+            {
+                streams = new List<CancellationTokenSource>();
+
+                foreach (var list in _sseStreams.Values)
+                {
+                    streams.AddRange(list);
+                }
+
+                _sseStreams.Clear();
+            }
+
+            foreach (var cts in streams)
             {
                 try
                 {

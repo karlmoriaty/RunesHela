@@ -209,8 +209,7 @@ public sealed class HttpMcpTests
         try
         {
             using var getResponse = await client.GetAsync(url);
-            Assert.Equal(HttpStatusCode.MethodNotAllowed, getResponse.StatusCode);
-            Assert.Contains("POST", getResponse.Content.Headers.Allow);
+            Assert.Equal(HttpStatusCode.NotAcceptable, getResponse.StatusCode);
 
             using var forbidden = await PostAsync(
                 client,
@@ -263,6 +262,165 @@ public sealed class HttpMcpTests
             var otherUrl = url.Substring(0, url.Length - "/mcp".Length) + "/nope";
             using var notFound = await client.GetAsync(otherUrl);
             Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
+    public async Task HttpGetSseStreamSendsPrimingCommentAndClosesOnSessionDelete()
+    {
+        var (cts, serverTask, client, url) = await StartServerAsync();
+
+        try
+        {
+            using var initResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
+            var sessionId = Assert.Single(initResponse.Headers.GetValues("Mcp-Session-Id"));
+
+            using var sseRequest = new HttpRequestMessage(HttpMethod.Get, url);
+            sseRequest.Headers.TryAddWithoutValidation("Accept", "text/event-stream");
+            sseRequest.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+
+            using var sseResponse = await client.SendAsync(sseRequest, HttpCompletionOption.ResponseHeadersRead);
+
+            Assert.Equal(HttpStatusCode.OK, sseResponse.StatusCode);
+            Assert.Equal("text/event-stream", sseResponse.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("no-cache", sseResponse.Headers.CacheControl?.ToString());
+
+            await using var stream = await sseResponse.Content.ReadAsStreamAsync();
+            using var reader = new StreamReader(stream);
+            var firstLine = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(": connected", firstLine);
+
+            using var deleteRequest = new HttpRequestMessage(HttpMethod.Delete, url);
+            deleteRequest.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+            using var deleteResponse = await client.SendAsync(deleteRequest);
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+            var ended = false;
+
+            for (var i = 0; i < 10 && !ended; i++)
+            {
+                var line = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+                if (line is null)
+                {
+                    ended = true;
+                }
+            }
+
+            Assert.True(ended);
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
+    public async Task HttpPostRespondsWithSseWhenAcceptPrefersEventStream()
+    {
+        var (cts, serverTask, client, url) = await StartServerAsync();
+
+        try
+        {
+            using var pingResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"ping"}""",
+                accept: "text/event-stream");
+
+            Assert.Equal(HttpStatusCode.OK, pingResponse.StatusCode);
+            Assert.Equal("text/event-stream", pingResponse.Content.Headers.ContentType?.MediaType);
+
+            var pingBody = await pingResponse.Content.ReadAsStringAsync();
+            Assert.Contains("event: message", pingBody);
+
+            using var pingDocument = JsonDocument.Parse(ReadSseData(pingBody));
+            Assert.Equal(1, pingDocument.RootElement.GetProperty("id").GetInt32());
+            Assert.True(pingDocument.RootElement.TryGetProperty("result", out _));
+
+            using var callResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada","count":2}}}""",
+                accept: "text/event-stream");
+
+            Assert.Equal(HttpStatusCode.OK, callResponse.StatusCode);
+            Assert.Equal("text/event-stream", callResponse.Content.Headers.ContentType?.MediaType);
+
+            var callBody = await callResponse.Content.ReadAsStringAsync();
+            Assert.Contains(": accepted", callBody);
+            Assert.Contains("event: message", callBody);
+
+            using var callDocument = JsonDocument.Parse(ReadSseData(callBody));
+            var text = callDocument.RootElement
+                .GetProperty("result")
+                .GetProperty("content")[0]
+                .GetProperty("text")
+                .GetString()!
+                .Replace("\r\n", "\n");
+            Assert.Contains("Hello, Ada!\nHello, Ada!", text);
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
+    public async Task HttpSseToolCallCancellationClosesStreamWithoutResponseEvent()
+    {
+        SlowState.Started = false;
+        SlowState.Canceled = false;
+        var (cts, serverTask, client, url) = await StartServerAsync(new SimpleServiceProvider());
+
+        try
+        {
+            using var initResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
+            var sessionId = Assert.Single(initResponse.Headers.GetValues("Mcp-Session-Id"));
+
+            var callTask = PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"slow","arguments":{}}}""",
+                sessionId: sessionId,
+                accept: "text/event-stream");
+
+            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+
+            while (!SlowState.Started && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.True(SlowState.Started);
+
+            using var cancelResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":2,"reason":"test"}}""",
+                sessionId: sessionId);
+
+            Assert.Equal(HttpStatusCode.Accepted, cancelResponse.StatusCode);
+
+            using var callResponse = await callTask.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(HttpStatusCode.OK, callResponse.StatusCode);
+            Assert.Equal("text/event-stream", callResponse.Content.Headers.ContentType?.MediaType);
+
+            var body = await callResponse.Content.ReadAsStringAsync();
+            Assert.Contains(": accepted", body);
+            Assert.DoesNotContain("event: message", body);
+            Assert.DoesNotContain("data:", body);
+            Assert.True(SlowState.Canceled);
         }
         finally
         {
@@ -520,6 +678,19 @@ public sealed class HttpMcpTests
         var text = await response.Content.ReadAsStringAsync();
         using var document = JsonDocument.Parse(text);
         return document.RootElement.Clone();
+    }
+
+    private static string ReadSseData(string body)
+    {
+        foreach (var line in body.Replace("\r\n", "\n").Split('\n'))
+        {
+            if (line.StartsWith("data: ", StringComparison.Ordinal))
+            {
+                return line.Substring(6);
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("No SSE data line was found.");
     }
 
     private sealed class ChunkedJsonContent : HttpContent

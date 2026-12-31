@@ -4,6 +4,24 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-31
+
+### Added
+
+- Streamable HTTP server-sent events:
+  - `GET /mcp` with `Accept: text/event-stream` opens a chunked SSE stream with a
+    `: connected` priming comment and `: keep-alive` comments every 15 seconds; requests
+    without `Accept: text/event-stream` receive `406`.
+  - Streams close on client disconnect, `DELETE /mcp` for the session, or server shutdown.
+    `Mcp-Session-Id` is optional on `GET` and validated when present (`404` for unknown
+    sessions).
+  - `POST` responses use `Content-Type: text/event-stream` when `Accept` prefers
+    `text/event-stream` over `application/json`; responses and JSON-RPC protocol errors are
+    emitted as `event: message` with a `data:` line.
+  - `tools/call` over SSE emits an `: accepted` comment before execution; cancelled calls
+    end the stream without a response event.
+- Integration tests for the GET stream lifecycle, SSE POST responses, and SSE cancellation.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added

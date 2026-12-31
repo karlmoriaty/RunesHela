@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <PackageId>RunesHela</PackageId>
     <Title>RunesHela</Title>
     <Authors>karlmoriaty</Authors>
@@ -23,7 +23,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Added MCP prompts (prompts/list, prompts/get) generated from the command model for both stdio and Streamable HTTP transports.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added SSE support to the MCP Streamable HTTP transport: GET event streams with heartbeats and SSE-encoded POST responses.</PackageReleaseNotes>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 

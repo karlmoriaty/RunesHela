@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.4.0。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.5.0。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -157,7 +157,8 @@ app mcp --install --print          # 只打印配置，不写文件
 
 - 协议版本协商：`2025-06-18`、`2025-03-26`、`2024-11-05`。
 - stdio 与 Streamable HTTP 传输：HTTP 端点支持会话（`Mcp-Session-Id`）、`DELETE` 终止、
-  `MCP-Protocol-Version` 与 `Origin` 校验、chunked 请求体与 JSON 响应。
+  `MCP-Protocol-Version` 与 `Origin` 校验、chunked 请求体、JSON 响应与 SSE
+  （`GET /mcp` 心跳事件流，以及客户端偏好时以 SSE 编码的 `POST` 响应）。
 - 工具调用在线程池并发执行，stdout/stderr 捕获相互隔离；`notifications/cancelled`
   通过处理器的 `CancellationToken` 取消进行中的调用。
 - 每个工具暴露 `outputSchema`；生成产物同时作为资源暴露：`runeshela://describe`、
@@ -223,7 +224,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.4.0`。
+  大改动进第二位。当前版本为 `1.5.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。

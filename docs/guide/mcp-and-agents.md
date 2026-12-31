@@ -177,8 +177,9 @@ address is written to stderr on startup. `--http` cannot be combined with `--std
 - Endpoint: `POST /mcp` ( `/` is accepted as an alias). Query strings are ignored.
 - Request body: one JSON-RPC message with `Content-Type: application/json`; chunked transfer
   encoding is supported. Bodies are limited to 8 MB.
-- Response: `200 OK` with `application/json` for requests; `202 Accepted` with an empty body
-  for notifications and cancelled tool calls; `400` for malformed JSON or invalid requests.
+- Response: `200 OK` with `application/json` for requests (or `text/event-stream` when the
+  client prefers SSE); `202 Accepted` with an empty body for notifications and cancelled tool
+  calls in JSON mode; `400` for malformed JSON or invalid requests.
 - `initialize` responds with an `Mcp-Session-Id` header. Subsequent requests may include that
   header; unknown sessions receive `404`. `DELETE /mcp` with a valid session id terminates it
   (`204 No Content`) and cancels pending tool calls for that session.
@@ -187,12 +188,12 @@ address is written to stderr on startup. `--http` cannot be combined with `--std
   `http://127.0.0.1:*`, `http://[::1]:*`) are accepted and other origins receive `403`.
 - `Accept` must include `application/json` or `text/event-stream` when provided; other values
   receive `406`. Other content types receive `415`.
-- `GET /mcp` returns `405 Method Not Allowed` (`Allow: POST, DELETE`), which indicates that
-  this endpoint does not offer a server-sent events stream.
+- `GET /mcp` requires `Accept: text/event-stream` (otherwise `406`) and opens the server-sent
+  events stream described below.
 - Tool calls run concurrently with isolated stdout/stderr capture. Send
   `notifications/cancelled` with the target `requestId` (and the same `Mcp-Session-Id`) to
-  cancel an in-flight call; the pending HTTP request then completes with `202` and no
-  JSON-RPC response.
+  cancel an in-flight call; the pending HTTP request then completes with `202` (JSON mode) or
+  ends the SSE stream without a response event.
 
 ```text
 curl -s http://127.0.0.1:3000/mcp \
@@ -203,6 +204,32 @@ curl -s http://127.0.0.1:3000/mcp \
 
 Client configuration for remote servers uses the endpoint URL (`http://127.0.0.1:3000/mcp`)
 instead of `command`/`args`.
+
+### Server-sent events
+
+Both directions of the transport can use SSE:
+
+- **GET stream:** `GET /mcp` with `Accept: text/event-stream` returns `200 OK`,
+  `Content-Type: text/event-stream`, `Cache-Control: no-cache`, and chunked framing. The
+  server sends an initial `: connected` comment and a `: keep-alive` comment every 15
+  seconds. The stream stays open until the client disconnects, the session is terminated with
+  `DELETE /mcp`, or the server shuts down. `Mcp-Session-Id` is optional on `GET`; when
+  supplied it must be a known session (`404` otherwise), and deleting that session closes its
+  streams.
+- **POST responses:** when `Accept` lists `text/event-stream` before `application/json` (or
+  requests only `text/event-stream`), the server answers allowed requests with
+  `Content-Type: text/event-stream` instead of JSON. The JSON-RPC response is sent as a
+  single `event: message` with a `data:` line; protocol errors (`-32601`, `-32602`, ...) use
+  the same SSE form. For `tools/call`, the server first sends an `: accepted` comment so the
+  client knows execution started, then the response event. A cancelled SSE tool call ends the
+  stream without a response event. When `Accept` lists `application/json` first (the default
+  for most MCP clients) or is absent, responses stay `application/json`.
+
+```text
+curl -N http://127.0.0.1:3000/mcp \
+  -H 'Accept: text/event-stream' \
+  -H 'Mcp-Session-Id: <session-id>'
+```
 
 ## Installing into MCP clients
 
@@ -254,8 +281,8 @@ a failure result instead of blocking on interactive input.
 
 - Resources and prompts are read-only static snapshots without subscriptions or
   `listChanged` notifications.
-- The HTTP transport does not offer a `GET` server-sent events stream or server-initiated
-  notifications; responses are JSON.
+- SSE streams carry priming/heartbeat comments and per-request responses; server-initiated
+  JSON-RPC notifications (logging, progress, list-changed) are not sent yet.
 
 ## Related
 

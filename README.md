@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.4.0 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.5.0 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -168,7 +168,8 @@ app mcp --install --print          # print configuration without writing
 - Negotiates MCP protocol versions `2025-06-18`, `2025-03-26`, and `2024-11-05`.
 - stdio and Streamable HTTP transports: the HTTP endpoint supports sessions
   (`Mcp-Session-Id`), `DELETE` termination, `MCP-Protocol-Version` and `Origin`
-  validation, chunked request bodies, and JSON responses.
+  validation, chunked request bodies, JSON responses, and server-sent events
+  (`GET /mcp` heartbeat streams plus SSE-encoded `POST` responses when preferred).
 - Runs tool calls concurrently with isolated stdout/stderr capture; `notifications/cancelled`
   cancels in-flight calls through the handler's `CancellationToken`.
 - Exposes `outputSchema` for every tool and generated artifacts as resources:
@@ -237,7 +238,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.4.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.5.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor
