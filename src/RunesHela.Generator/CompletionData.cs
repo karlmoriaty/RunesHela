@@ -26,6 +26,10 @@ internal static class CompletionData
         }
 
         Add(result, seen, "--config");
+        Add(result, seen, "--format");
+        Add(result, seen, "--fields");
+        Add(result, seen, "--no-header");
+        Add(result, seen, "--pretty");
         Add(result, seen, "--help");
         Add(result, seen, "--version");
         return result;
@@ -79,6 +83,10 @@ internal static class CompletionData
         }
 
         Add(result, seen, "--config");
+        Add(result, seen, "--format");
+        Add(result, seen, "--fields");
+        Add(result, seen, "--no-header");
+        Add(result, seen, "--pretty");
         Add(result, seen, "--help");
 
         if (isRoot)

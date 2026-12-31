@@ -68,6 +68,10 @@ internal static class HelpJson
         }
 
         AppendConfigOption(builder);
+        AppendGlobalValueOption(builder, "format", null, "FORMAT", "Output format: text, plain, json, ndjson, table.");
+        AppendGlobalValueOption(builder, "fields", null, "FIELDS", "Select and order output fields, comma-separated.");
+        AppendGlobalOption(builder, "no-header", null, "Omit table headers.");
+        AppendGlobalOption(builder, "pretty", null, "Pretty-print JSON output.");
         AppendGlobalOption(builder, "help", "h", "Show help.");
 
         if (isRoot)
@@ -208,6 +212,33 @@ internal static class HelpJson
         builder.Name("flag").Value(true);
         builder.Name("negatable").Value(false);
         builder.Name("repeatable").Value(false);
+        builder.Name("required").Value(false);
+        builder.Name("hasDefault").Value(false);
+        builder.Name("default").Value((string?)null);
+        builder.Name("configKey").Value((string?)null);
+        builder.Name("env").Value((string?)null);
+        builder.Name("secret").Value(false);
+        builder.Name("hidden").Value(false);
+        builder.Name("description").Value(description);
+        builder.EndObject();
+    }
+
+    internal static void AppendGlobalValueOption(
+        JsonBuilder builder,
+        string name,
+        string? shortName,
+        string valueName,
+        string description)
+    {
+        builder.StartObject();
+        builder.Name("name").Value(name);
+        builder.Name("short").Value(shortName);
+        builder.Name("aliases").StartArray().EndArray();
+        builder.Name("type").Value("string");
+        builder.Name("valueName").Value(valueName);
+        builder.Name("flag").Value(false);
+        builder.Name("negatable").Value(false);
+        builder.Name("repeatable").Value(name == "fields");
         builder.Name("required").Value(false);
         builder.Name("hasDefault").Value(false);
         builder.Name("default").Value((string?)null);

@@ -89,6 +89,14 @@ internal static class DocsMarkdown
 
         builder.Append("| `--config <PATH>` | `string` | no | | `RHL_CONFIG` | | Read configuration from PATH. |");
         builder.AppendLine();
+        builder.Append("| `--format <FORMAT>` | `string` | no | | | | Output format: text, plain, json, ndjson, table. |");
+        builder.AppendLine();
+        builder.Append("| `--fields <FIELDS>` | `string` | no | | | | Select and order output fields, comma-separated. |");
+        builder.AppendLine();
+        builder.Append("| `--no-header` | `bool` | no | | | | Omit table headers. |");
+        builder.AppendLine();
+        builder.Append("| `--pretty` | `bool` | no | | | | Pretty-print JSON output. |");
+        builder.AppendLine();
         builder.AppendLine();
 
         if (node.Children.Count > 0)

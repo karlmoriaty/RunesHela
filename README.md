@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.0.2 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.1.0 is the current version in `main`.
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -31,6 +31,9 @@ third-party dependencies, and the hot path is allocation-free.
 - **Agent-native contract.** Non-TTY behavior, structured errors with next steps,
   destructive-operation guards, stable exit codes, self-description, and a zero-dependency
   MCP stdio server.
+- **Structured output built in.** Commands describe tables, records, or JSON once; `--format
+  text|json|ndjson|table`, `--fields`, `--no-header`, and `--pretty` render it for humans,
+  scripts, and agents without per-command formatting code.
 
 ---
 
@@ -147,6 +150,44 @@ See [configuration and errors](docs/errors.md) for the full contract.
 
 ---
 
+## Structured output
+
+Handlers describe data once and the framework renders it in the format the caller asked for:
+
+```csharp
+public int Run()
+{
+    RunesHelaOutput.WriteTable(
+        new[] { "name", "count" },
+        new[]
+        {
+            new RunesHelaValue[] { "alpha", 2 },
+            new RunesHelaValue[] { "beta", 10 },
+        });
+    return 0;
+}
+```
+
+```text
+app report                                      # aligned table for humans
+app report --format json                        # [{"name":"alpha","count":2},...]
+app report --format ndjson                      # one object per line
+app report --format table --no-header
+app report --format json --fields count,name --pretty
+```
+
+- `RunesHelaOutput.WriteRecord(...)` renders a single record as `key: value` text, a JSON
+  object, or a two-column table.
+- `RunesHelaOutput.WriteJson(w => ...)` builds nested JSON with `RunesHelaJsonWriter`.
+- `RunesHelaOutput.WriteVerbose(...)` writes to stderr only when `--verbose`/`-v` is set and
+  `--quiet` is not.
+- Global options are accepted before or after the command: `--format <text|plain|json|ndjson|table>`,
+  `--fields <a,b>`, `--no-header`, `--pretty`, `--quiet`, `--verbose`.
+
+See the [structured output guide](docs/guide/output.md).
+
+---
+
 ## Performance and AOT
 
 | Metric | Target | Current |
@@ -164,7 +205,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.0.2`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.1.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor
@@ -180,6 +221,7 @@ See [CHANGELOG.md](CHANGELOG.md) and [release process](docs/release.md).
 | Document | Contents |
 |---|---|
 | [Quickstart](docs/quickstart.md) | Install, declare commands, configuration, MCP, AOT |
+| [Structured output](docs/guide/output.md) | `RunesHelaOutput`, formats, field projection, JSON writer |
 | [Research and opportunity analysis](docs/00-research-and-opportunity.md) | Competitive landscape, market gap, positioning |
 | [Product requirements](docs/01-product-requirements.md) | Goals, personas, requirements, non-functional targets |
 | [Technical design](docs/02-technical-design.md) | Packages, compile-time model, generator pipeline, runtime, artifacts |

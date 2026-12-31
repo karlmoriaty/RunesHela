@@ -299,7 +299,7 @@ internal sealed class BindingEmitter
     private void EmitGlobalOptionChecks(string indent)
     {
         _builder.Append(indent).AppendLine("if (name.Equals(\"help\", global::System.StringComparison.OrdinalIgnoreCase)) continue;");
-        _builder.Append(indent).AppendLine("if (name.Equals(\"json\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"plain\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"no-color\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"quiet\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"verbose\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"yes\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"no-input\", global::System.StringComparison.OrdinalIgnoreCase)) continue;");
+        _builder.Append(indent).AppendLine("if (name.Equals(\"json\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"plain\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"no-color\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"pretty\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"no-header\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"quiet\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"verbose\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"yes\", global::System.StringComparison.OrdinalIgnoreCase) || name.Equals(\"no-input\", global::System.StringComparison.OrdinalIgnoreCase)) continue;");
         _builder.Append(indent).AppendLine("if (name.Equals(\"format\", global::System.StringComparison.OrdinalIgnoreCase))");
         _builder.Append(indent).AppendLine("{");
         _builder.Append(indent).AppendLine("    if (!reader.TryReadValue(out var formatValue))");
@@ -308,7 +308,13 @@ internal sealed class BindingEmitter
         _builder.Append(indent).AppendLine("        return global::RunesHela.RunesHelaErrors.UnsupportedFormat(commandPath, global::RunesHela.Parsing.SpanText.ToString(formatValue), json);");
         _builder.Append(indent).AppendLine("    continue;");
         _builder.Append(indent).AppendLine("}");
-        _builder.Append(indent).AppendLine("if (token.PrefixLength == 1 && name.Length == 1 && name[0] == 'y') continue;");
+        _builder.Append(indent).AppendLine("if (name.Equals(\"fields\", global::System.StringComparison.OrdinalIgnoreCase))");
+        _builder.Append(indent).AppendLine("{");
+        _builder.Append(indent).AppendLine("    if (!reader.TryReadValue(out var fieldsValue) || fieldsValue.Span.IsEmpty)");
+        _builder.Append(indent).AppendLine("        return global::RunesHela.RunesHelaErrors.MissingValue(commandPath, \"fields\", json);");
+        _builder.Append(indent).AppendLine("    continue;");
+        _builder.Append(indent).AppendLine("}");
+        _builder.Append(indent).AppendLine("if (token.PrefixLength == 1 && name.Length == 1 && (name[0] == 'y' || name[0] == 'v')) continue;");
     }
 
     private void EmitOptionCase(OptionModel option, int index, string indent)

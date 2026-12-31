@@ -199,6 +199,10 @@ internal static class HelpText
         }
 
         rows.Add(new Row("      --config <PATH>", "Read configuration from PATH."));
+        rows.Add(new Row("      --format <FORMAT>", "Output format: text, plain, json, ndjson, table."));
+        rows.Add(new Row("      --fields <FIELDS>", "Select and order output fields, comma-separated."));
+        rows.Add(new Row("      --no-header", "Omit table headers."));
+        rows.Add(new Row("      --pretty", "Pretty-print JSON output."));
         rows.Add(new Row("  -h, --help", "Show help."));
 
         if (isRoot)

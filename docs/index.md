@@ -109,6 +109,7 @@ app mcp --manifest
 | [Configuration](guide/configuration.md) | Precedence, environment conventions, JSON files, secrets |
 | [Artifacts](guide/artifacts.md) | Help, JSON model, schema, completions, man pages, MCP manifest |
 | [MCP and agents](guide/mcp-and-agents.md) | Agent contract, stdio server, JSON-RPC shapes |
+| [Structured output](guide/output.md) | Tables, records, JSON output, field projection, diagnostics |
 | [Performance and Native AOT](guide/performance-and-aot.md) | Benchmarks, budgets, AOT size numbers |
 | [Architecture](guide/architecture.md) | Design principles, generator pipeline, design documents |
 | [Error codes](errors.md) | Runtime `RHL_*` codes, `RHLxxx` diagnostics, exit codes |

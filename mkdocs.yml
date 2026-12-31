@@ -41,6 +41,7 @@ nav:
       - Commands and binding: guide/commands-and-binding.md
       - Configuration: guide/configuration.md
       - Artifacts: guide/artifacts.md
+      - Structured output: guide/output.md
       - MCP and agents: guide/mcp-and-agents.md
       - Performance and Native AOT: guide/performance-and-aot.md
       - Architecture: guide/architecture.md

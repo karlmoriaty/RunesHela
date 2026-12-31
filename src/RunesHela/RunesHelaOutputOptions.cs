@@ -9,7 +9,7 @@ public static class RunesHelaOutputOptions
     /// Gets a value indicating whether JSON output was requested.
     /// </summary>
     /// <param name="args">Command-line arguments.</param>
-    /// <returns><see langword="true"/> for <c>--json</c> or <c>--format json</c>.</returns>
+    /// <returns><see langword="true"/> for <c>--json</c>, <c>--format json</c>, or <c>--format ndjson</c>.</returns>
     public static bool WantsJson(ReadOnlySpan<string> args)
     {
         for (var i = 0; i < args.Length; i++)
@@ -28,7 +28,7 @@ public static class RunesHelaOutputOptions
 
             if (arg == "--format")
             {
-                if (i + 1 < args.Length && args[i + 1].Equals("json", StringComparison.OrdinalIgnoreCase))
+                if (i + 1 < args.Length && IsJsonFormat(args[i + 1].AsSpan()))
                 {
                     return true;
                 }
@@ -39,11 +39,22 @@ public static class RunesHelaOutputOptions
 
             if (arg.StartsWith("--format=", StringComparison.Ordinal))
             {
-                return IsSupportedFormat(arg.AsSpan(9)) && arg.AsSpan(9).Equals("json", StringComparison.OrdinalIgnoreCase);
+                if (IsJsonFormat(arg.AsSpan(9)))
+                {
+                    return true;
+                }
+
+                continue;
             }
         }
 
         return false;
+    }
+
+    private static bool IsJsonFormat(ReadOnlySpan<char> value)
+    {
+        return value.Equals("json", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("ndjson", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -109,6 +120,8 @@ public static class RunesHelaOutputOptions
         return name.Equals("json", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("plain", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("no-color", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("pretty", StringComparison.OrdinalIgnoreCase) ||
+               name.Equals("no-header", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("quiet", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("verbose", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("no-input", StringComparison.OrdinalIgnoreCase) ||
@@ -119,12 +132,14 @@ public static class RunesHelaOutputOptions
     /// Gets a value indicating whether a format value is supported.
     /// </summary>
     /// <param name="value">The format value.</param>
-    /// <returns><see langword="true"/> for <c>text</c>, <c>plain</c>, or <c>json</c>.</returns>
+    /// <returns><see langword="true"/> for <c>text</c>, <c>plain</c>, <c>json</c>, <c>ndjson</c>, or <c>table</c>.</returns>
     public static bool IsSupportedFormat(ReadOnlySpan<char> value)
     {
         return value.Equals("text", StringComparison.OrdinalIgnoreCase) ||
                value.Equals("plain", StringComparison.OrdinalIgnoreCase) ||
-               value.Equals("json", StringComparison.OrdinalIgnoreCase);
+               value.Equals("json", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("ndjson", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("table", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool HasFlag(ReadOnlySpan<string> args, string longName, string? shortName)

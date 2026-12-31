@@ -168,8 +168,45 @@ type class RunesHela.RunesHelaExitCode : System.Object []
   field System.Int32 Usage
 type class RunesHela.RunesHelaGuard : System.Object []
   method Int32 EnsureConfirmed(System.String, Boolean, Boolean, Boolean)
+type class RunesHela.RunesHelaJsonWriter : System.Object []
+  method RunesHela.RunesHelaJsonWriter EndArray()
+  method RunesHela.RunesHelaJsonWriter EndObject()
+  method RunesHela.RunesHelaJsonWriter Name(System.String)
+  method RunesHela.RunesHelaJsonWriter Null()
+  method RunesHela.RunesHelaJsonWriter Raw(System.String)
+  method RunesHela.RunesHelaJsonWriter StartArray()
+  method RunesHela.RunesHelaJsonWriter StartObject()
+  method RunesHela.RunesHelaJsonWriter Value(Boolean)
+  method RunesHela.RunesHelaJsonWriter Value(Double)
+  method RunesHela.RunesHelaJsonWriter Value(Int32)
+  method RunesHela.RunesHelaJsonWriter Value(Int64)
+  method RunesHela.RunesHelaJsonWriter Value(RunesHela.RunesHelaValue)
+  method RunesHela.RunesHelaJsonWriter Value(System.Decimal)
+  method RunesHela.RunesHelaJsonWriter Value(System.String)
 type class RunesHela.RunesHelaMcpServer : System.Object []
   method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`2[System.String[],System.Int32])
+type class RunesHela.RunesHelaOutput : System.Object []
+  method Void Configure(System.ReadOnlySpan`1[System.String])
+  method Void WriteJson(System.Action`1[RunesHela.RunesHelaJsonWriter])
+  method Void WriteLine(System.String)
+  method Void WriteRecord(System.ValueTuple`2[System.String,RunesHela.RunesHelaValue][])
+  method Void WriteTable(System.Collections.Generic.IReadOnlyList`1[System.String], System.Collections.Generic.IEnumerable`1[System.Collections.Generic.IReadOnlyList`1[RunesHela.RunesHelaValue]])
+  method Void WriteVerbose(System.String)
+  property RunesHela.RunesHelaOutputFormat Format {get;}
+  property System.Boolean IsJson {get;}
+  property System.Boolean IsRedirected {get;}
+  property System.Boolean IsTable {get;}
+  property System.Boolean NoHeader {get;}
+  property System.Boolean Pretty {get;}
+  property System.Boolean Quiet {get;}
+  property System.Boolean Verbose {get;}
+  property System.Collections.Generic.IReadOnlyList`1[System.String] Fields {get;}
+type enum RunesHela.RunesHelaOutputFormat : System.Enum [System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable]
+  field RunesHela.RunesHelaOutputFormat Json
+  field RunesHela.RunesHelaOutputFormat Ndjson
+  field RunesHela.RunesHelaOutputFormat Table
+  field RunesHela.RunesHelaOutputFormat Text
+  field System.Int32 value__
 type class RunesHela.RunesHelaOutputOptions : System.Object []
   method Boolean IsGlobalFlag(System.ReadOnlySpan`1[System.Char])
   method Boolean IsSupportedFormat(System.ReadOnlySpan`1[System.Char])
@@ -178,5 +215,18 @@ type class RunesHela.RunesHelaOutputOptions : System.Object []
   method Boolean WantsNoInput(System.ReadOnlySpan`1[System.String])
   method Boolean WantsVerbose(System.ReadOnlySpan`1[System.String])
   method Boolean WantsYes(System.ReadOnlySpan`1[System.String])
+type struct RunesHela.RunesHelaValue : System.ValueType []
+  method RunesHela.RunesHelaValue From(Boolean)
+  method RunesHela.RunesHelaValue From(Double)
+  method RunesHela.RunesHelaValue From(Int32)
+  method RunesHela.RunesHelaValue From(Int64)
+  method RunesHela.RunesHelaValue From(System.DateTime)
+  method RunesHela.RunesHelaValue From(System.DateTimeOffset)
+  method RunesHela.RunesHelaValue From(System.Decimal)
+  method RunesHela.RunesHelaValue From(System.Guid)
+  method RunesHela.RunesHelaValue From(System.String)
+  method System.String ToString()
+  property RunesHela.RunesHelaValue Null {get;}
+  property System.Boolean IsNull {get;}
 type class RunesHela.SecretAttribute : System.Attribute []
   ctor Void .ctor()

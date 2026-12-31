@@ -310,3 +310,56 @@ public sealed class FilteredCommand
         return 5;
     }
 }
+
+[Command("report", Description = "Writes a table.")]
+public sealed class ReportCommand
+{
+    public void Run()
+    {
+        RunesHelaOutput.WriteTable(
+            new[] { "name", "count" },
+            new[]
+            {
+                new RunesHelaValue[] { "alpha", 2 },
+                new RunesHelaValue[] { "b", 10 },
+            });
+    }
+}
+
+[Command("status", Description = "Writes a record.")]
+public sealed class StatusCommand
+{
+    public void Run()
+    {
+        RunesHelaOutput.WriteRecord(
+            ("name", "Ada"),
+            ("count", 2),
+            ("ok", true),
+            ("missing", RunesHelaValue.Null));
+    }
+}
+
+[Command("nested", Description = "Writes a nested JSON document.")]
+public sealed class NestedCommand
+{
+    public void Run()
+    {
+        RunesHelaOutput.WriteJson(writer =>
+        {
+            writer.StartObject()
+                .Name("ok").Value(true)
+                .Name("items").StartArray().Value(1).Value(2).EndArray()
+                .EndObject();
+        });
+    }
+}
+
+[Command("traced", Description = "Writes a verbose diagnostic.")]
+public sealed class TracedCommand
+{
+    public void Run()
+    {
+        RunesHelaOutput.WriteVerbose("trace: step");
+        RunesHelaOutput.WriteLine("done");
+    }
+}

@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.0.2。
+**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.1.0。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -24,6 +24,9 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 - **Native AOT 优先**：CI 验证 Native AOT、Trim、Single-file 与 ReadyToRun。
 - **Agent 原生契约**：非 TTY 行为、带下一步的结构化错误、破坏性守卫、稳定退出码、
   自描述，以及零第三方依赖的 MCP stdio server。
+- **内置结构化输出**：命令只需描述一次表格、记录或 JSON，`--format text|json|ndjson|table`、
+  `--fields`、`--no-header`、`--pretty` 即可分别为人类、脚本与 Agent 渲染，无需在每个命令里
+  手写格式化代码。
 
 ---
 
@@ -138,6 +141,42 @@ app mcp --manifest
 
 ---
 
+## 结构化输出
+
+命令处理器只需描述一次数据，框架按调用方指定的格式渲染：
+
+```csharp
+public int Run()
+{
+    RunesHelaOutput.WriteTable(
+        new[] { "name", "count" },
+        new[]
+        {
+            new RunesHelaValue[] { "alpha", 2 },
+            new RunesHelaValue[] { "beta", 10 },
+        });
+    return 0;
+}
+```
+
+```text
+app report                                      # 面向人类的对齐表格
+app report --format json                        # [{"name":"alpha","count":2},...]
+app report --format ndjson                      # 每行一个 JSON 对象
+app report --format table --no-header
+app report --format json --fields count,name --pretty
+```
+
+- `RunesHelaOutput.WriteRecord(...)`：单条记录可渲染为 `key: value` 文本、JSON 对象或两列表格。
+- `RunesHelaOutput.WriteJson(w => ...)`：使用 `RunesHelaJsonWriter` 构建嵌套 JSON。
+- `RunesHelaOutput.WriteVerbose(...)`：仅在 `--verbose`/`-v` 且未指定 `--quiet` 时写入 stderr。
+- 全局选项可放在命令前或命令后：`--format <text|plain|json|ndjson|table>`、`--fields <a,b>`、
+  `--no-header`、`--pretty`、`--quiet`、`--verbose`。
+
+详见 [结构化输出指南](docs/guide/output.md)。
+
+---
+
 ## 性能与 AOT
 
 | 指标 | 目标 | 当前 |
@@ -154,7 +193,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.0.2`。
+  大改动进第二位。当前版本为 `1.1.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。
@@ -168,6 +207,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 | 文档 | 内容 |
 |---|---|
 | [Quickstart](docs/quickstart.md) | 安装、声明命令、配置、MCP、AOT |
+| [结构化输出](docs/guide/output.md) | `RunesHelaOutput`、格式、字段投影、JSON 写入器 |
 | [迁移指南](docs/migration.md) | 从 System.CommandLine、Spectre.Console.Cli、ConsoleAppFramework、手写 `Main` 迁移 |
 | [错误码](docs/errors.md) | 运行时 `RHL_*`、编译期 `RHLxxx`、退出码 |
 | [发布流程](docs/release.md) | 版本、可信发布、回滚、供应链 |

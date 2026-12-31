@@ -390,7 +390,7 @@ public sealed class CliBehaviorTests
 
         Assert.Equal(2, invalid.ExitCode);
         Assert.Contains("Unsupported output format 'yaml'.", invalid.NormalizedError);
-        Assert.Contains("Use 'text', 'plain', or 'json'.", invalid.NormalizedError);
+        Assert.Contains("Use 'text', 'plain', 'json', 'ndjson', or 'table'.", invalid.NormalizedError);
     }
 
     [Fact]

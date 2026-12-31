@@ -485,7 +485,7 @@ public static class RunesHelaErrors
             {
                 Code = RunesHelaErrorCodes.UnsupportedFormat,
                 Message = "Unsupported output format '" + format + "'.",
-                Hint = "Use 'text', 'plain', or 'json'.",
+                Hint = "Use 'text', 'plain', 'json', 'ndjson', or 'table'.",
                 ExitCode = RunesHelaExitCode.Usage,
                 CommandPath = commandPath,
                 DocsUrl = DocsUrl(RunesHelaErrorCodes.UnsupportedFormat),

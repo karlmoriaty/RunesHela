@@ -39,7 +39,7 @@ RunesHela uses two code families:
 | `RHL_USAGE_VALIDATION_FAILED` | 2 | Value failed `Range`, `Regex`, or `Length` | `--count 99` with `[Range(1, 10)]` |
 | `RHL_USAGE_CONFIRMATION_REQUIRED` | 2 | Destructive command was not confirmed | Non-interactive run without `--yes` |
 | `RHL_USAGE_ABORTED` | 2 | Interactive confirmation was declined | Answering `n` at the prompt |
-| `RHL_USAGE_UNSUPPORTED_FORMAT` | 2 | Unknown `--format` value | `--format yaml` |
+| `RHL_USAGE_UNSUPPORTED_FORMAT` | 2 | Unknown `--format` value (`text`, `plain`, `json`, `ndjson`, `table` are accepted) | `--format yaml` |
 | `RHL_USAGE_UNKNOWN_SHELL` | 2 | Unknown completion shell | `completion bas` |
 | `RHL_CONFIG_NOT_FOUND` | 3 | Explicit configuration file does not exist | `--config missing.json` or `RHL_CONFIG` |
 | `RHL_CONFIG_INVALID` | 3 | Configuration file cannot be read or parsed | Malformed JSON, non-object root, non-scalar array |

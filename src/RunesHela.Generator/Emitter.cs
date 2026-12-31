@@ -196,6 +196,7 @@ internal static class Emitter
         builder.AppendLine();
         builder.AppendLine("    private static ValueTask<int> RunRoot(ReadOnlySpan<string> args, global::System.IServiceProvider? services, CancellationToken cancellationToken)");
         builder.AppendLine("    {");
+        builder.AppendLine("        global::RunesHela.RunesHelaOutput.Configure(args);");
         builder.AppendLine("        var json = global::RunesHela.RunesHelaOutputOptions.WantsJson(args);");
         builder.AppendLine("        var commandIndex = -1;");
         builder.AppendLine("        string? configPath = null;");
@@ -234,6 +235,21 @@ internal static class Emitter
         builder.AppendLine("                continue;");
         builder.AppendLine("            }");
         builder.AppendLine();
+        builder.AppendLine("            if (arg == \"--fields\")");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(string.Empty, \"fields\", json));");
+        builder.AppendLine("                i++;");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
+        builder.AppendLine("            if (arg.StartsWith(\"--fields=\", StringComparison.Ordinal))");
+        builder.AppendLine("            {");
+        builder.AppendLine("                if (arg.Length == 9)");
+        builder.AppendLine("                    return new ValueTask<int>(global::RunesHela.RunesHelaErrors.MissingValue(string.Empty, \"fields\", json));");
+        builder.AppendLine("                continue;");
+        builder.AppendLine("            }");
+        builder.AppendLine();
         builder.AppendLine("            if (arg == \"--config\")");
         builder.AppendLine("            {");
         builder.AppendLine("                if (i + 1 >= args.Length || args[i + 1].Length == 0)");
@@ -252,7 +268,7 @@ internal static class Emitter
         builder.AppendLine("            }");
         builder.AppendLine();
         builder.AppendLine("            if (arg.Length > 2 && arg[0] == '-' && arg[1] == '-' && global::RunesHela.RunesHelaOutputOptions.IsGlobalFlag(arg.AsSpan(2))) continue;");
-        builder.AppendLine("            if (arg == \"-y\") continue;");
+        builder.AppendLine("            if (arg == \"-y\" || arg == \"-v\") continue;");
         builder.AppendLine();
         builder.AppendLine("            commandIndex = i;");
         builder.AppendLine("            break;");

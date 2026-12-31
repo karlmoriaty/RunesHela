@@ -71,6 +71,10 @@ internal static class DescribeJson
         }
 
         HelpJson.AppendConfigOption(builder);
+        HelpJson.AppendGlobalValueOption(builder, "format", null, "FORMAT", "Output format: text, plain, json, ndjson, table.");
+        HelpJson.AppendGlobalValueOption(builder, "fields", null, "FIELDS", "Select and order output fields, comma-separated.");
+        HelpJson.AppendGlobalOption(builder, "no-header", null, "Omit table headers.");
+        HelpJson.AppendGlobalOption(builder, "pretty", null, "Pretty-print JSON output.");
         HelpJson.AppendGlobalOption(builder, "help", "h", "Show help.");
 
         builder.EndArray();

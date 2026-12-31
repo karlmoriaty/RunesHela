@@ -5,6 +5,7 @@ using Xunit;
 
 namespace RunesHela.Tests;
 
+[Collection("runtime")]
 public sealed class ErrorOutputTests
 {
     [Fact]

@@ -65,6 +65,15 @@ dotnet run -- schema
 dotnet run -- mcp --manifest
 ```
 
+Structured output uses the same global options for every command (see
+[Structured output](guide/output.md)):
+
+```text
+dotnet run -- <command> --format json --pretty
+dotnet run -- <command> --format ndjson
+dotnet run -- <command> --format table --fields name,count --no-header
+```
+
 Key conventions:
 
 - Long options use kebab-case derived from the property name; override with
@@ -116,11 +125,13 @@ dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
 
 The generated app has no runtime reflection and no third-party runtime
-dependencies. Check `docs/benchmarks/M8-benchmark-report.md` for the current size
-measurement before shipping size-sensitive tools.
+dependencies. Binary size is not budgeted; see
+[Performance and Native AOT](guide/performance-and-aot.md) for the metrics that are
+tracked.
 
 ## Next steps
 
+- [Structured output](guide/output.md)
 - [Technical design](02-technical-design.md)
 - [Error codes](errors.md)
 - [Migration guide](migration.md)
