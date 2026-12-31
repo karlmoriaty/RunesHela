@@ -7,6 +7,14 @@ command model, with zero reflection and zero third-party runtime dependencies.
 ## 1. Create a project
 
 ```text
+dotnet new install RunesHela.Templates
+dotnet new runeshela-cli -n MyCli
+cd MyCli
+```
+
+Or start from a plain console project:
+
+```text
 dotnet new console -n MyCli
 cd MyCli
 dotnet add package RunesHela

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>RunesHela.Templates</PackageId>
+    <Version>2.0.0</Version>
+    <Title>RunesHela CLI templates</Title>
+    <Authors>karlmoriaty</Authors>
+    <Description>dotnet new templates for RunesHela CLI applications.</Description>
+    <PackageTags>dotnet-new;templates;runeshela;cli;mcp</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/karlmoriaty/RunesHela</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/karlmoriaty/RunesHela.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="content\**\*"
+             Exclude="content\**\bin\**;content\**\obj\**"
+             PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="**\*.cs" />
+    <EmbeddedResource Remove="**\*" />
+    <None Remove="content\**\*" />
+  </ItemGroup>
+</Project>

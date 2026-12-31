@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RunesHela\RunesHela.csproj" />
+    <ProjectReference Include="..\..\src\RunesHela.Testing\RunesHela.Testing.csproj" />
     <ProjectReference Include="..\..\src\RunesHela.Generator\RunesHela.Generator.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

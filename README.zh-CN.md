@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.0.1 已发布到 NuGet.org 与 GitHub Release（2026-12-07）；`main` 当前版本为 V1.9.0。
+**状态**：V1.9.0 已发布到 GitHub Release；`main` 当前版本为 V2.0.0（NuGet 发布待 trusted publishing 配置修复）。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -218,6 +218,31 @@ app report --format json --fields count,name --pretty
 
 ---
 
+## 测试与模板
+
+```text
+dotnet new install RunesHela.Templates
+dotnet new runeshela-cli -n MyCli
+```
+
+使用 `RunesHela.Testing` 包可在内存中运行生成的应用：
+
+```csharp
+using RunesHela.Testing;
+
+var result = await RunesHelaTestHost.RunAsync(new[] { "greet", "Ada", "--loud" });
+Assert.Equal(0, result.ExitCode);
+Assert.Equal("HELLO, ADA!\n", result.NormalizedStdout);
+```
+
+`RunesHelaTestOptions` 支持 `Services`、`Input`、`InputRedirected`、`Ansi`；
+`RunesHelaTestServices` 提供极简 DI 容器；`RunesHelaTestResult` 暴露 `ExitCode`、`Stdout`、
+`Stderr` 及换行归一化属性。
+
+详见 [测试与模板指南](docs/guide/testing.md)。
+
+---
+
 ## 性能与 AOT
 
 | 指标 | 目标 | 当前 |
@@ -234,7 +259,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `1.9.0`。
+  大改动进第二位。当前版本为 `2.0.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。
@@ -249,6 +274,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 |---|---|
 | [Quickstart](docs/quickstart.md) | 安装、声明命令、配置、MCP、AOT |
 | [结构化输出](docs/guide/output.md) | `RunesHelaOutput`、格式、字段投影、JSON 写入器 |
+| [测试与模板](docs/guide/testing.md) | `dotnet new runeshela-cli`、`RunesHela.Testing` 主机与选项 |
 | [MCP 与 Agent](docs/guide/mcp-and-agents.md) | 协议协商、并发工具调用、取消、资源、客户端安装 |
 | [迁移指南](docs/migration.md) | 从 System.CommandLine、Spectre.Console.Cli、ConsoleAppFramework、手写 `Main` 迁移 |
 | [错误码](docs/errors.md) | 运行时 `RHL_*`、编译期 `RHLxxx`、退出码 |

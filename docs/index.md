@@ -10,7 +10,7 @@ dependencies, and the hot path is allocation-free.
 [![NuGet](https://img.shields.io/nuget/v/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/karlmoriaty/RunesHela/blob/main/LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases; v1.9.0 is the current version in `main`.
+**Status:** v1.9.0 published on GitHub Releases; v2.0.0 is the current version in `main`.
 
 ---
 
@@ -111,6 +111,7 @@ app mcp --manifest
 | [Artifacts](guide/artifacts.md) | Help, JSON model, schema, completions, man pages, MCP manifest |
 | [MCP and agents](guide/mcp-and-agents.md) | Agent contract, stdio server, JSON-RPC shapes |
 | [Structured output](guide/output.md) | Tables, records, JSON output, field projection, diagnostics |
+| [Testing and templates](guide/testing.md) | `dotnet new runeshela-cli` template and `RunesHela.Testing` in-memory host |
 | [Performance and Native AOT](guide/performance-and-aot.md) | Benchmarks, budgets, AOT size numbers |
 | [Architecture](guide/architecture.md) | Design principles, generator pipeline, design documents |
 | [Error codes](errors.md) | Runtime `RHL_*` codes, `RHLxxx` diagnostics, exit codes |

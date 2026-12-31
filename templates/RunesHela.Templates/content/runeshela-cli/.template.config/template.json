@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "karlmoriaty",
+  "classifications": [ "CLI", "RunesHela", "AI", "MCP" ],
+  "identity": "RunesHela.Templates.Cli",
+  "name": "RunesHela CLI app",
+  "shortName": "runeshela-cli",
+  "sourceName": "RunesHelaCli",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "RunesHelaVersion": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "2.0.0",
+      "replaces": "2.0.0"
+    }
+  },
+  "primaryOutputs": [
+    { "path": "RunesHelaCli.csproj" }
+  ]
+}

@@ -4,6 +4,26 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-31
+
+### Added
+
+- `RunesHela.Testing` package: in-memory `RunesHelaTestHost` (`Run` / `RunAsync`) with
+  `RunesHelaTestOptions` (`Services`, `Input`, `InputRedirected`, `Ansi`),
+  `RunesHelaTestServices`, and `RunesHelaTestResult` (`ExitCode`, `Stdout`, `Stderr`,
+  `NormalizedStdout`, `NormalizedStderr`). Runs are serialized and restore console state.
+- `RunesHela.Templates` package with `dotnet new runeshela-cli`: a minimal greet project
+  referencing the matching RunesHela package version (overridable with `--RunesHelaVersion`),
+  with XML docs and examples enabled.
+- CI packs and verifies all three packages and runs a template smoke test; the release
+  workflow packs all three packages.
+- Documentation: `docs/guide/testing.md`, README testing/template sections, quickstart
+  template instructions, and release process notes.
+
+### Changed
+
+- Package version advanced to 2.0.0 following decimal-carry versioning after 1.9.0.
+
 ## [1.9.0] - 2026-12-31
 
 ### Added

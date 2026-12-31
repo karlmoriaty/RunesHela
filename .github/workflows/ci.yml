@@ -55,16 +55,32 @@ jobs:
         run: dotnet build RunesHela.slnx -c Release --no-restore -m:1
 
       - name: Pack
-        run: dotnet pack src/RunesHela/RunesHela.csproj -c Release --no-build -o artifacts/packages -p:ContinuousIntegrationBuild=true
+        run: |
+          dotnet pack src/RunesHela/RunesHela.csproj -c Release --no-build -o artifacts/packages -p:ContinuousIntegrationBuild=true
+          dotnet pack src/RunesHela.Testing/RunesHela.Testing.csproj -c Release --no-build -o artifacts/packages -p:ContinuousIntegrationBuild=true
+          dotnet pack templates/RunesHela.Templates/RunesHela.Templates.csproj -c Release -o artifacts/packages -p:ContinuousIntegrationBuild=true
 
       - name: Verify package contents
         run: |
           python3 - <<'PY'
           import glob
+          import os
           import sys
           import zipfile
 
-          package = glob.glob("artifacts/packages/*.nupkg")[0]
+          packages = glob.glob("artifacts/packages/*.nupkg")
+          main = [p for p in packages if ".Testing." not in os.path.basename(p) and ".Templates." not in os.path.basename(p)]
+          testing = [p for p in packages if ".Testing." in os.path.basename(p)]
+          templates = [p for p in packages if ".Templates." in os.path.basename(p)]
+
+          if not main or not testing or not templates:
+              print("Missing expected packages: " + ", ".join(os.path.basename(p) for p in packages))
+              sys.exit(1)
+
+          def names(path):
+              with zipfile.ZipFile(path) as archive:
+                  return set(archive.namelist())
+
           required = {
               "lib/net10.0/RunesHela.dll",
               "lib/net10.0/RunesHela.xml",
@@ -72,16 +88,20 @@ jobs:
               "README.md",
               "NOTICE",
           }
-
-          with zipfile.ZipFile(package) as archive:
-              names = set(archive.namelist())
-
-          missing = sorted(required - names)
+          missing = sorted(required - names(main[0]))
           if missing:
-              print("Missing package entries: " + ", ".join(missing))
+              print("Missing RunesHela package entries: " + ", ".join(missing))
               sys.exit(1)
 
-          print("Package contents verified: " + package)
+          if "lib/net10.0/RunesHela.Testing.dll" not in names(testing[0]):
+              print("Missing RunesHela.Testing.dll")
+              sys.exit(1)
+
+          if not any(name.endswith(".template.config/template.json") for name in names(templates[0])):
+              print("Missing template.json in RunesHela.Templates package")
+              sys.exit(1)
+
+          print("Package contents verified: " + ", ".join(os.path.basename(p) for p in packages))
           PY
 
       - name: Consumer smoke test
@@ -89,7 +109,7 @@ jobs:
           mkdir -p /tmp/runeshela-consumer
           cd /tmp/runeshela-consumer
           dotnet new console -n Consumer -o . --force > /dev/null
-          dotnet add package RunesHela --version 1.0.0 --source "$GITHUB_WORKSPACE/artifacts/packages" > /dev/null
+          dotnet add package RunesHela --source "$GITHUB_WORKSPACE/artifacts/packages" > /dev/null
           cat > Program.cs <<'CS'
           using RunesHela;
 
@@ -111,6 +131,25 @@ jobs:
               }
           }
           CS
+          dotnet run -c Release -- greet Ada --loud | grep -q "HELLO, ADA!"
+
+      - name: Template smoke test
+        run: |
+          dotnet new install artifacts/packages/RunesHela.Templates.*.nupkg
+          mkdir -p /tmp/runeshela-template
+          cat > /tmp/runeshela-template/NuGet.config <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local" value="$GITHUB_WORKSPACE/artifacts/packages" />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+            </packageSources>
+          </configuration>
+          XML
+          cd /tmp/runeshela-template
+          dotnet new runeshela-cli -n SmokeCli
+          cd SmokeCli
           dotnet run -c Release -- greet Ada --loud | grep -q "HELLO, ADA!"
 
       - name: Generate SBOM

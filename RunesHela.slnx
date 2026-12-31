@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/RunesHela.Generator/RunesHela.Generator.csproj" />
+    <Project Path="src/RunesHela.Testing/RunesHela.Testing.csproj" />
     <Project Path="src/RunesHela/RunesHela.csproj" />
   </Folder>
   <Folder Name="/tests/">

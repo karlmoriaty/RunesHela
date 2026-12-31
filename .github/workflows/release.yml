@@ -50,6 +50,14 @@ jobs:
             -o artifacts/packages \
             -p:Version=${{ inputs.version }} \
             -p:ContinuousIntegrationBuild=true
+          dotnet pack src/RunesHela.Testing/RunesHela.Testing.csproj -c Release --no-build \
+            -o artifacts/packages \
+            -p:Version=${{ inputs.version }} \
+            -p:ContinuousIntegrationBuild=true
+          dotnet pack templates/RunesHela.Templates/RunesHela.Templates.csproj -c Release \
+            -o artifacts/packages \
+            -p:Version=${{ inputs.version }} \
+            -p:ContinuousIntegrationBuild=true
 
       - name: Generate SBOM
         run: |

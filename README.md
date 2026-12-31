@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases (2026-12-07); v1.9.0 is the current version in `main`.
+**Status:** v1.9.0 published on GitHub Releases; v2.0.0 is the current version in `main` (NuGet release pending trusted-publishing configuration).
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -232,6 +232,31 @@ See the [structured output guide](docs/guide/output.md).
 
 ---
 
+## Testing and templates
+
+```text
+dotnet new install RunesHela.Templates
+dotnet new runeshela-cli -n MyCli
+```
+
+Generated apps can be tested in memory with the `RunesHela.Testing` package:
+
+```csharp
+using RunesHela.Testing;
+
+var result = await RunesHelaTestHost.RunAsync(new[] { "greet", "Ada", "--loud" });
+Assert.Equal(0, result.ExitCode);
+Assert.Equal("HELLO, ADA!\n", result.NormalizedStdout);
+```
+
+`RunesHelaTestOptions` supplies `Services`, `Input`, `InputRedirected`, and `Ansi`;
+`RunesHelaTestServices` is a minimal DI container; `RunesHelaTestResult` exposes
+`ExitCode`, `Stdout`, `Stderr`, and normalized variants.
+
+See the [testing and templates guide](docs/guide/testing.md).
+
+---
+
 ## Performance and AOT
 
 | Metric | Target | Current |
@@ -249,7 +274,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `1.9.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `2.0.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor
@@ -266,6 +291,7 @@ See [CHANGELOG.md](CHANGELOG.md) and [release process](docs/release.md).
 |---|---|
 | [Quickstart](docs/quickstart.md) | Install, declare commands, configuration, MCP, AOT |
 | [Structured output](docs/guide/output.md) | `RunesHelaOutput`, formats, field projection, JSON writer |
+| [Testing and templates](docs/guide/testing.md) | `dotnet new runeshela-cli`, `RunesHela.Testing` host and options |
 | [MCP and agents](docs/guide/mcp-and-agents.md) | Protocol negotiation, concurrent tools, cancellation, resources, client install |
 | [Research and opportunity analysis](docs/00-research-and-opportunity.md) | Competitive landscape, market gap, positioning |
 | [Product requirements](docs/01-product-requirements.md) | Goals, personas, requirements, non-functional targets |
