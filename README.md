@@ -11,7 +11,7 @@ third-party dependencies, and the hot path is allocation-free.
 [![NuGet downloads](https://img.shields.io/nuget/dt/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Status:** v1.9.0 published on GitHub Releases; v2.0.0 is the current version in `main` (NuGet release pending trusted-publishing configuration).
+**Status:** v1.9.0 published on GitHub Releases; v2.1.0 is the current version in `main` (NuGet release pending trusted-publishing configuration).
 
 [Quickstart](docs/quickstart.md) · [Documentation site](https://karlmoriaty.github.io/RunesHela/) · [Changelog](CHANGELOG.md) · [Documentation](#documentation) · [简体中文](README.zh-CN.md)
 
@@ -121,7 +121,8 @@ Reserved command names (`describe`, `schema`, `mcp`, `completion`, `docs`, `man`
 ## Binding, validation, and configuration
 
 - **Syntax:** `--opt=value`, `--opt value`, `-o value`, `-o=value`, boolean flags,
-  `--no-flag`, `--` terminator, repeated and comma-separated arrays, negative positional numbers.
+  `--no-flag`, `--` terminator, repeated and comma-separated arrays, negative positional numbers,
+  combined short flags (`-abc`), and attached short values (`-c5`, `-c=5`, `-abc5`).
 - **Response files:** `@args.txt` expands UTF-8 token files (quotes, `\"`/`\\` escapes, nested
   files relative to the containing file, `@@` for a literal `@`); limits are depth 8, 10,000
   arguments, and 1 MiB per file, with `RHL_USAGE_RESPONSE_FILE` on failure.
@@ -257,6 +258,26 @@ See the [testing and templates guide](docs/guide/testing.md).
 
 ---
 
+## Interactive prompts
+
+The `RunesHela.Prompts` package adds terminal prompts that write to stderr and fail fast when
+standard input is redirected:
+
+```csharp
+using RunesHela.Prompts;
+
+var name = RunesHelaPrompts.Text("Name", "world");
+var token = RunesHelaPrompts.Text("API token", secret: true);
+var confirmed = RunesHelaPrompts.Confirm("Deploy?", defaultValue: false);
+var target = RunesHelaPrompts.Select("Target", new[] { "staging", "production" });
+var features = RunesHelaPrompts.MultiSelect("Features", new[] { "api", "web" }, new[] { 0 });
+```
+
+Check `RunesHelaPrompts.IsInteractive` before prompting; redirected input throws
+`RunesHelaPromptException`. See the [interactive prompts guide](docs/guide/interactive.md).
+
+---
+
 ## Performance and AOT
 
 | Metric | Target | Current |
@@ -274,7 +295,7 @@ runtime has no third-party dependencies.
 ## Compatibility
 
 - Three-digit versions (`MAJOR.MINOR.PATCH`, decimal carry: `0.0.9` → `0.1.0`);
-  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `2.0.0`.
+  small changes bump `PATCH`, large changes bump `MINOR`. The current version is `2.1.0`.
 - Public API is tracked by `tests/RunesHela.Tests/PublicApiTests.approved.txt`; changes
   require an explicit baseline update.
 - Generated JSON artifacts expose `schemaVersion`; additive fields are allowed in minor
@@ -292,6 +313,7 @@ See [CHANGELOG.md](CHANGELOG.md) and [release process](docs/release.md).
 | [Quickstart](docs/quickstart.md) | Install, declare commands, configuration, MCP, AOT |
 | [Structured output](docs/guide/output.md) | `RunesHelaOutput`, formats, field projection, JSON writer |
 | [Testing and templates](docs/guide/testing.md) | `dotnet new runeshela-cli`, `RunesHela.Testing` host and options |
+| [Interactive prompts](docs/guide/interactive.md) | `RunesHela.Prompts` confirm, text, secret, select, and multi-select |
 | [MCP and agents](docs/guide/mcp-and-agents.md) | Protocol negotiation, concurrent tools, cancellation, resources, client install |
 | [Research and opportunity analysis](docs/00-research-and-opportunity.md) | Competitive landscape, market gap, positioning |
 | [Product requirements](docs/01-product-requirements.md) | Goals, personas, requirements, non-functional targets |

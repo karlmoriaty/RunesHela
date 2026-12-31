@@ -8,7 +8,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <PackageId>RunesHela</PackageId>
     <Title>RunesHela</Title>
     <Authors>karlmoriaty</Authors>
@@ -23,7 +23,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Release 2.0.0 with the RunesHela.Testing package and dotnet new runeshela-cli templates.</PackageReleaseNotes>
+    <PackageReleaseNotes>Release 2.1.0 with combined short options (-abc, -c5) and the RunesHela.Prompts interactive prompt package.</PackageReleaseNotes>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 

@@ -92,6 +92,29 @@ never hangs. A destructive command without a confirmation option also raises dia
 `describe`, `schema`, `mcp`, `completion`, `docs`, `man`, and `__complete` are reserved and
 protected by diagnostic `RHL025`.
 
+## Combined short options
+
+Boolean short options can be combined, and a short option that takes a value consumes the
+rest of its token or the next argument:
+
+```text
+app flags -ab                  # -a -b
+app flags -abn Ada             # -a -b -n Ada
+app flags -abnAda              # -a -b with -n = "Ada"
+app flags -abn=Ada             # -a -b with -n = "Ada"
+app flags -nAda                # -n = "Ada"
+```
+
+- Characters are processed left to right. A short option that takes a value consumes
+  everything after it in the same token (an optional leading `=` is stripped) and stops the
+  cluster; if nothing follows, it takes the next argument.
+- Short flags may carry an inline boolean value as the last character, such as `-vb=true`.
+- Unknown characters surface as individual short options and are reported by name.
+- Negative numbers such as `-12`, the `--` terminator, and all previously supported forms
+  (`-n`, `-n=5`, `-n5`) keep working.
+- The generated binding passes the command's value-taking short option names to
+  `CommandLineReader`, so clusters are resolved without allocations.
+
 ## Response files
 
 Arguments starting with `@` are expanded from UTF-8 response files before parsing:

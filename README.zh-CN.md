@@ -8,7 +8,7 @@ RunesHela 是一个面向 .NET 的编译期 CLI 框架：开发者只声明命�
 绑定器、路由、帮助、补全、Man 页、JSON Schema 与 MCP 工具。生成代码不使用反射，运行时
 零第三方依赖，绑定热路径零分配。
 
-**状态**：V1.9.0 已发布到 GitHub Release；`main` 当前版本为 V2.0.0（NuGet 发布待 trusted publishing 配置修复）。
+**状态**：V1.9.0 已发布到 GitHub Release；`main` 当前版本为 V2.1.0（NuGet 发布待 trusted publishing 配置修复）。
 
 [快速开始](docs/quickstart.md) · [变更日志](CHANGELOG.md) · [文档](#文档) · [English](README.md)
 
@@ -114,7 +114,8 @@ app mcp --manifest
 ## 绑定、校验与配置
 
 - **语法**：`--opt=value`、`--opt value`、`-o value`、`-o=value`、布尔旗标、
-  `--no-flag`、`--` 终止符、重复/逗号分隔数组、负数位置参数。
+  `--no-flag`、`--` 终止符、重复/逗号分隔数组、负数位置参数、合并短选项（`-abc`）与
+  短选项附加值（`-c5`、`-c=5`、`-abc5`）。
 - **响应文件**：`@args.txt` 展开 UTF-8 参数文件（引号、`\"`/`\\` 转义、嵌套文件相对所在文件解析、
   `@@` 传字面量 `@`）；限制为嵌套深度 8、10000 个参数、单文件 1 MiB，失败返回
   `RHL_USAGE_RESPONSE_FILE`（退出码 2）。
@@ -243,6 +244,25 @@ Assert.Equal("HELLO, ADA!\n", result.NormalizedStdout);
 
 ---
 
+## 交互提示
+
+`RunesHela.Prompts` 包提供终端交互提示，提示信息写到 stderr，标准输入被重定向时立即失败：
+
+```csharp
+using RunesHela.Prompts;
+
+var name = RunesHelaPrompts.Text("Name", "world");
+var token = RunesHelaPrompts.Text("API token", secret: true);
+var confirmed = RunesHelaPrompts.Confirm("Deploy?", defaultValue: false);
+var target = RunesHelaPrompts.Select("Target", new[] { "staging", "production" });
+var features = RunesHelaPrompts.MultiSelect("Features", new[] { "api", "web" }, new[] { 0 });
+```
+
+交互前可检查 `RunesHelaPrompts.IsInteractive`；输入被重定向时抛出 `RunesHelaPromptException`。
+详见 [交互提示指南](docs/guide/interactive.md)。
+
+---
+
 ## 性能与 AOT
 
 | 指标 | 目标 | 当前 |
@@ -259,7 +279,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 ## 兼容性
 
 - 三位数版本号（`MAJOR.MINOR.PATCH`，十进制进位：`0.0.9` → `0.1.0`）；小改动进第三位，
-  大改动进第二位。当前版本为 `2.0.0`。
+  大改动进第二位。当前版本为 `2.1.0`。
 - 公共 API 由 `tests/RunesHela.Tests/PublicApiTests.approved.txt` 跟踪，变更需显式更新基线。
 - 生成的 JSON 均含 `schemaVersion`；次版本允许新增字段，删除/改义需要大版本。
 - 退出码与 stdout/stderr 分离属于兼容契约。
@@ -275,6 +295,7 @@ Native AOT 二进制体积不设预算：功能优先于体积。裁剪、单文
 | [Quickstart](docs/quickstart.md) | 安装、声明命令、配置、MCP、AOT |
 | [结构化输出](docs/guide/output.md) | `RunesHelaOutput`、格式、字段投影、JSON 写入器 |
 | [测试与模板](docs/guide/testing.md) | `dotnet new runeshela-cli`、`RunesHela.Testing` 主机与选项 |
+| [交互提示](docs/guide/interactive.md) | `RunesHela.Prompts` 确认、文本、密钥、单选、多选 |
 | [MCP 与 Agent](docs/guide/mcp-and-agents.md) | 协议协商、并发工具调用、取消、资源、客户端安装 |
 | [迁移指南](docs/migration.md) | 从 System.CommandLine、Spectre.Console.Cli、ConsoleAppFramework、手写 `Main` 迁移 |
 | [错误码](docs/errors.md) | 运行时 `RHL_*`、编译期 `RHLxxx`、退出码 |

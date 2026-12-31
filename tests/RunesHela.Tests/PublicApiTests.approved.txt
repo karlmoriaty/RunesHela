@@ -49,6 +49,7 @@ type class RunesHela.OptionAttribute : System.Attribute []
   property System.String[] Aliases {get;set;}
 type struct RunesHela.Parsing.CommandLineReader : System.ValueType []
   ctor Void .ctor(System.ReadOnlySpan`1[System.String])
+  ctor Void .ctor(System.ReadOnlySpan`1[System.String], System.ReadOnlySpan`1[System.Char])
   method Boolean TryRead(RunesHela.Parsing.CommandLineToken ByRef)
   method Boolean TryReadValue(System.ReadOnlyMemory`1[System.Char] ByRef)
 type struct RunesHela.Parsing.CommandLineToken : System.ValueType []

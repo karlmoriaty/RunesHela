@@ -389,6 +389,24 @@ public sealed class ProgressCommand
     }
 }
 
+[Command("flags", Description = "Tests combined short options.")]
+public sealed class FlagsCommand
+{
+    [Option(Short = 'a', Description = "Alpha flag.")]
+    public bool Alpha { get; init; }
+
+    [Option(Short = 'b', Description = "Beta flag.")]
+    public bool Beta { get; init; }
+
+    [Option(Short = 'n', Description = "Name value.")]
+    public string Name { get; init; } = "x";
+
+    public void Run()
+    {
+        Console.WriteLine("a=" + Alpha + ";b=" + Beta + ";n=" + Name);
+    }
+}
+
 [Command("traced", Description = "Writes a verbose diagnostic.")]
 public sealed class TracedCommand
 {

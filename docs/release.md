@@ -1,12 +1,13 @@
 # Release process
 
-RunesHela ships three NuGet packages: `RunesHela` (runtime library plus the generator
-under `analyzers/dotnet/cs`), `RunesHela.Testing` (in-memory test host), and
-`RunesHela.Templates` (`dotnet new runeshela-cli`). Symbol packages (`.snupkg`) are
-produced for the library packages and an SPDX SBOM is produced for every package.
+RunesHela ships four NuGet packages: `RunesHela` (runtime library plus the generator
+under `analyzers/dotnet/cs`), `RunesHela.Testing` (in-memory test host),
+`RunesHela.Prompts` (interactive prompts), and `RunesHela.Templates`
+(`dotnet new runeshela-cli`). Symbol packages (`.snupkg`) are produced for the library
+packages and an SPDX SBOM is produced for every package.
 When releasing a new version, update the `RunesHelaVersion` default in
-`templates/RunesHela.Templates/content/runeshela-cli/.template.config/template.json`
-and the package versions in the project files.
+`templates/RunesHela.Templates/content/runeshela-cli/.template.config/template.json`,
+the template's `PackageReference` version, and the package versions in the project files.
 
 ## Versioning
 

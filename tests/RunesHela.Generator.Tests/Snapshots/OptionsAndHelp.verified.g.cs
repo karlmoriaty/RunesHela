@@ -252,7 +252,7 @@ internal static class __RunesHelaEntry
         var o2Set = false;
         string a0 = "all";
         var positional = 0;
-        var reader = new global::RunesHela.Parsing.CommandLineReader(args);
+        var reader = new global::RunesHela.Parsing.CommandLineReader(args, "ec");
 
         while (reader.TryRead(out var token))
         {

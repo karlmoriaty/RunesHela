@@ -4,6 +4,30 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-31
+
+### Added
+
+- Combined short options: boolean short flags combine (`-abc`), a short value option at the
+  end of a cluster consumes the next argument (`-abn Ada`), and attached values are accepted
+  (`-abnAda`, `-abn=Ada`, `-cn5`, `-n=5`). A value option in the middle of a cluster consumes
+  the remaining characters as its value. Negative numbers, `--`, and existing single-option
+  forms are preserved; short flags can carry an inline boolean as the final character
+  (`-ab=true`).
+- `CommandLineReader(ReadOnlySpan<string> args, ReadOnlySpan<char> valueShortNames)` lets the
+  generated binding declare value-taking short option names for allocation-free clusters.
+- `RunesHela.Prompts` package: `RunesHelaPrompts.Confirm`, `Text` (with `secret`),
+  `Select`, `MultiSelect`, and `IsInteractive`. Prompts write to stderr, re-prompt on invalid
+  answers, and fail fast with `RunesHelaPromptException` when input is redirected or ends.
+- Documentation: interactive prompts guide, combined short options section, README/zh-CN
+  updates, release process notes for four packages.
+
+### Changed
+
+- Package versions advanced to 2.1.0, including `RunesHela.Testing`,
+  `RunesHela.Templates` (template references `RunesHela` 2.1.0), and the new
+  `RunesHela.Prompts` package. CI packs and verifies all four packages.
+
 ## [2.0.0] - 2026-12-31
 
 ### Added

@@ -15,8 +15,8 @@
     "RunesHelaVersion": {
       "type": "parameter",
       "datatype": "text",
-      "defaultValue": "2.0.0",
-      "replaces": "2.0.0"
+      "defaultValue": "2.1.0",
+      "replaces": "2.1.0"
     }
   },
   "primaryOutputs": [

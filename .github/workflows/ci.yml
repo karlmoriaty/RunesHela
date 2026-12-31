@@ -58,6 +58,7 @@ jobs:
         run: |
           dotnet pack src/RunesHela/RunesHela.csproj -c Release --no-build -o artifacts/packages -p:ContinuousIntegrationBuild=true
           dotnet pack src/RunesHela.Testing/RunesHela.Testing.csproj -c Release --no-build -o artifacts/packages -p:ContinuousIntegrationBuild=true
+          dotnet pack src/RunesHela.Prompts/RunesHela.Prompts.csproj -c Release --no-build -o artifacts/packages -p:ContinuousIntegrationBuild=true
           dotnet pack templates/RunesHela.Templates/RunesHela.Templates.csproj -c Release -o artifacts/packages -p:ContinuousIntegrationBuild=true
 
       - name: Verify package contents
@@ -69,11 +70,12 @@ jobs:
           import zipfile
 
           packages = glob.glob("artifacts/packages/*.nupkg")
-          main = [p for p in packages if ".Testing." not in os.path.basename(p) and ".Templates." not in os.path.basename(p)]
+          main = [p for p in packages if ".Testing." not in os.path.basename(p) and ".Templates." not in os.path.basename(p) and ".Prompts." not in os.path.basename(p)]
           testing = [p for p in packages if ".Testing." in os.path.basename(p)]
+          prompts = [p for p in packages if ".Prompts." in os.path.basename(p)]
           templates = [p for p in packages if ".Templates." in os.path.basename(p)]
 
-          if not main or not testing or not templates:
+          if not main or not testing or not prompts or not templates:
               print("Missing expected packages: " + ", ".join(os.path.basename(p) for p in packages))
               sys.exit(1)
 
@@ -95,6 +97,10 @@ jobs:
 
           if "lib/net10.0/RunesHela.Testing.dll" not in names(testing[0]):
               print("Missing RunesHela.Testing.dll")
+              sys.exit(1)
+
+          if "lib/net10.0/RunesHela.Prompts.dll" not in names(prompts[0]):
+              print("Missing RunesHela.Prompts.dll")
               sys.exit(1)
 
           if not any(name.endswith(".template.config/template.json") for name in names(templates[0])):

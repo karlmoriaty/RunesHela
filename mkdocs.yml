@@ -43,6 +43,7 @@ nav:
       - Artifacts: guide/artifacts.md
       - Structured output: guide/output.md
       - Testing and templates: guide/testing.md
+      - Interactive prompts: guide/interactive.md
       - MCP and agents: guide/mcp-and-agents.md
       - Performance and Native AOT: guide/performance-and-aot.md
       - Architecture: guide/architecture.md

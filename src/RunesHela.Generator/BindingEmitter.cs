@@ -76,7 +76,28 @@ internal sealed class BindingEmitter
 
         EmitLocalDeclarations(model);
 
-        _builder.AppendLine("        var reader = new global::RunesHela.Parsing.CommandLineReader(args);");
+        var valueShortNames = new StringBuilder();
+
+        foreach (var option in model.Options)
+        {
+            if (option.ShortName != '\0' &&
+                !option.IsFlag &&
+                valueShortNames.ToString().IndexOf(option.ShortName) < 0)
+            {
+                valueShortNames.Append(option.ShortName);
+            }
+        }
+
+        if (valueShortNames.Length == 0)
+        {
+            _builder.AppendLine("        var reader = new global::RunesHela.Parsing.CommandLineReader(args);");
+        }
+        else
+        {
+            _builder.Append("        var reader = new global::RunesHela.Parsing.CommandLineReader(args, ")
+                .Append(CodeLiteral.String(valueShortNames.ToString()))
+                .AppendLine(");");
+        }
         _builder.AppendLine();
         _builder.AppendLine("        while (reader.TryRead(out var token))");
         _builder.AppendLine("        {");
