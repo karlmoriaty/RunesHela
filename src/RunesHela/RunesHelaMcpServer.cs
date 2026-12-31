@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace RunesHela;
@@ -169,32 +170,43 @@ public static class RunesHelaMcpServer
         ParseManifestPrompts(manifest, prompts, promptIndex);
         context.Prompts = prompts;
         context.PromptIndex = promptIndex;
+
+        Action<string> listChangedHandler = method => context.Write(BuildListChangedNotification(method));
+        RunesHelaMcpNotifications.ListChanged += listChangedHandler;
+
         var pendingLock = new object();
         var pending = new Dictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
         var tasks = new List<Task>();
 
         using var consoleScope = ConsoleCaptureScope.Install();
 
-        while (true)
+        try
         {
-            var line = input.ReadLine();
-
-            if (line is null)
+            while (true)
             {
-                break;
+                var line = input.ReadLine();
+
+                if (line is null)
+                {
+                    break;
+                }
+
+                if (line.Length == 0)
+                {
+                    continue;
+                }
+
+                Dispatch(line, context, pending, pendingLock, tasks);
             }
 
-            if (line.Length == 0)
+            if (tasks.Count > 0)
             {
-                continue;
+                await Task.WhenAll(tasks).ConfigureAwait(false);
             }
-
-            Dispatch(line, context, pending, pendingLock, tasks);
         }
-
-        if (tasks.Count > 0)
+        finally
         {
-            await Task.WhenAll(tasks).ConfigureAwait(false);
+            RunesHelaMcpNotifications.ListChanged -= listChangedHandler;
         }
 
         return RunesHelaExitCode.Success;
@@ -284,9 +296,27 @@ public static class RunesHelaMcpServer
 
                 return;
 
+            case "logging/setLevel":
+            {
+                if (id is null)
+                {
+                    return;
+                }
+
+                if (!TryGetLogLevel(root, out var level, out var levelError))
+                {
+                    context.Write(Error(id, -32602, levelError!));
+                    return;
+                }
+
+                context.LogLevel = level;
+                context.Write(Result(id, "{}"));
+                return;
+            }
+
             case "tools/call":
             {
-                if (!TryGetToolCall(root, context.Tools, out var args, out var error))
+                if (!TryGetToolCall(root, context.Tools, out var toolName, out var args, out var error))
                 {
                     if (id is not null)
                     {
@@ -307,7 +337,9 @@ public static class RunesHelaMcpServer
                     }
                 }
 
-                tasks.Add(Task.Run(() => RunToolCallAsync(context, id, args, cts, key, pending, pendingLock)));
+                var progressToken = TryGetProgressToken(root, out var token) ? token : null;
+                tasks.Add(Task.Run(
+                    () => RunToolCallAsync(context, id, toolName, args, progressToken, cts, key, pending, pendingLock)));
                 return;
             }
 
@@ -356,9 +388,11 @@ public static class RunesHelaMcpServer
     internal static bool TryGetToolCall(
         JsonValue root,
         Dictionary<string, JsonValue> tools,
+        out string toolName,
         out string[] args,
         out string? error)
     {
+        toolName = string.Empty;
         args = Array.Empty<string>();
         error = null;
 
@@ -382,6 +416,7 @@ public static class RunesHelaMcpServer
             return false;
         }
 
+        toolName = name;
         var arguments = JsonValue.Object(new Dictionary<string, JsonValue>(StringComparer.Ordinal));
 
         if (parameters.TryGetProperty("arguments", out var argumentsElement) && argumentsElement.Kind == JsonKind.Object)
@@ -395,7 +430,9 @@ public static class RunesHelaMcpServer
     private static async Task RunToolCallAsync(
         ServerContext context,
         JsonValue? id,
+        string toolName,
         string[] args,
+        JsonValue? progressToken,
         CancellationTokenSource cts,
         string key,
         Dictionary<string, CancellationTokenSource> pending,
@@ -404,11 +441,40 @@ public static class RunesHelaMcpServer
         try
         {
             var token = cts.Token;
+
+            if (progressToken is not null)
+            {
+                context.Write(BuildProgressNotification(progressToken, 0, "started " + toolName));
+            }
+
+            if (ShouldSendLog(context.LogLevel, "info"))
+            {
+                context.Write(BuildLogNotification("info", "tools/call " + toolName + " started"));
+            }
+
             var (exitCode, stdout, stderr) = await ExecuteAsync(context.Invoke, args, token).ConfigureAwait(false);
 
             if (token.IsCancellationRequested)
             {
                 return;
+            }
+
+            if (progressToken is not null)
+            {
+                context.Write(BuildProgressNotification(
+                    progressToken,
+                    1,
+                    "completed " + toolName + " with exit code " + exitCode.ToString(CultureInfo.InvariantCulture)));
+            }
+
+            var completionLevel = exitCode == 0 ? "info" : "error";
+
+            if (ShouldSendLog(context.LogLevel, completionLevel))
+            {
+                context.Write(BuildLogNotification(
+                    completionLevel,
+                    "tools/call " + toolName + " completed with exit code "
+                        + exitCode.ToString(CultureInfo.InvariantCulture)));
             }
 
             if (id is not null)
@@ -485,21 +551,131 @@ public static class RunesHelaMcpServer
 
         var builder = new StringBuilder();
         builder.Append("{\"protocolVersion\":").Append(Quote(protocol));
-        builder.Append(",\"capabilities\":{\"tools\":{\"listChanged\":false}");
+        builder.Append(",\"capabilities\":{\"tools\":{\"listChanged\":true}");
 
         if (resources.Count > 0)
         {
-            builder.Append(",\"resources\":{\"listChanged\":false,\"subscribe\":false}");
+            builder.Append(",\"resources\":{\"listChanged\":true,\"subscribe\":false}");
         }
 
         if (hasPrompts)
         {
-            builder.Append(",\"prompts\":{\"listChanged\":false}");
+            builder.Append(",\"prompts\":{\"listChanged\":true}");
         }
 
+        builder.Append(",\"logging\":{}");
         builder.Append("},\"serverInfo\":{\"name\":").Append(Quote(appName));
         builder.Append(",\"version\":").Append(Quote(version)).Append("}}");
         return builder.ToString();
+    }
+
+    internal static string BuildListChangedNotification(string method)
+    {
+        return "{\"jsonrpc\":\"2.0\",\"method\":" + Quote(method) + "}";
+    }
+
+    internal static string BuildLogNotification(string level, string message)
+    {
+        return "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{\"level\":"
+            + Quote(level) + ",\"logger\":\"runeshela\",\"data\":" + Quote(message) + "}}";
+    }
+
+    internal static string BuildProgressNotification(JsonValue progressToken, int progress, string message)
+    {
+        return "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":"
+            + JsonWriter.ToJson(progressToken)
+            + ",\"progress\":" + progress.ToString(CultureInfo.InvariantCulture)
+            + ",\"total\":1,\"message\":" + Quote(message) + "}}";
+    }
+
+    internal static bool TryGetProgressToken(JsonValue root, out JsonValue token)
+    {
+        token = JsonValue.Null;
+
+        if (!root.TryGetProperty("params", out var parameters) ||
+            parameters.Kind != JsonKind.Object ||
+            !parameters.TryGetProperty("_meta", out var meta) ||
+            meta.Kind != JsonKind.Object ||
+            !meta.TryGetProperty("progressToken", out var value))
+        {
+            return false;
+        }
+
+        if (value.Kind != JsonKind.String && value.Kind != JsonKind.Number)
+        {
+            return false;
+        }
+
+        token = value;
+        return true;
+    }
+
+    internal static bool TryGetLogLevel(JsonValue root, out string level, out string? error)
+    {
+        level = string.Empty;
+        error = null;
+
+        if (!root.TryGetProperty("params", out var parameters) ||
+            parameters.Kind != JsonKind.Object ||
+            !parameters.TryGetProperty("level", out var levelElement) ||
+            levelElement.Kind != JsonKind.String)
+        {
+            error = "Missing log level.";
+            return false;
+        }
+
+        var normalized = levelElement.Text.ToLowerInvariant();
+
+        if (!IsValidLogLevel(normalized))
+        {
+            error = "Unknown log level '" + levelElement.Text + "'.";
+            return false;
+        }
+
+        level = normalized;
+        return true;
+    }
+
+    internal static bool IsValidLogLevel(string level)
+    {
+        return Severity(level) >= 0;
+    }
+
+    internal static bool ShouldSendLog(string? configuredLevel, string level)
+    {
+        if (configuredLevel is null)
+        {
+            return false;
+        }
+
+        var configured = Severity(configuredLevel);
+        var message = Severity(level);
+        return configured >= 0 && message >= 0 && message <= configured;
+    }
+
+    private static int Severity(string level)
+    {
+        switch (level)
+        {
+            case "emergency":
+                return 0;
+            case "alert":
+                return 1;
+            case "critical":
+                return 2;
+            case "error":
+                return 3;
+            case "warning":
+                return 4;
+            case "notice":
+                return 5;
+            case "info":
+                return 6;
+            case "debug":
+                return 7;
+            default:
+                return -1;
+        }
     }
 
     internal static void ParseManifestPrompts(
@@ -1099,6 +1275,8 @@ public static class RunesHelaMcpServer
         public List<JsonValue> Prompts { get; set; } = new();
 
         public Dictionary<string, JsonValue> PromptIndex { get; set; } = new(StringComparer.Ordinal);
+
+        public string? LogLevel { get; set; }
 
         public void Write(string message)
         {

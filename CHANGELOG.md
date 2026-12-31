@@ -4,6 +4,30 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-31
+
+### Added
+
+- Server-initiated MCP notifications on both stdio and Streamable HTTP:
+  - Logging: `logging/setLevel` validates RFC 5424 levels (`emergency` through `debug`)
+    and stores the level per HTTP session (process-wide for stdio); tool calls emit
+    `notifications/message` (`info` on start, `info` on success or `error` on non-zero
+    exit) when the configured level allows it. Logging stays off until a level is set.
+  - Progress: `tools/call` requests with `_meta.progressToken` receive
+    `notifications/progress` messages for start (`progress: 0`, `total: 1`) and completion
+    (`progress: 1`, `total: 1`).
+  - List changed: new `RunesHelaMcpNotifications` API with
+    `NotifyToolsListChanged()`, `NotifyResourcesListChanged()`, and
+    `NotifyPromptsListChanged()`; notifications are written to stdio or broadcast to all
+    open HTTP SSE streams.
+- Capabilities now advertise `listChanged: true` for tools, resources, and prompts, plus
+  `logging: {}`.
+- HTTP SSE connections are serialized through a dedicated writer so broadcast
+  notifications, heartbeat comments, and responses never interleave; `POST` SSE tool calls
+  register as notification targets for their session.
+- Integration tests for logging levels, progress tokens, and list-changed broadcasts over
+  stdio and HTTP SSE.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added

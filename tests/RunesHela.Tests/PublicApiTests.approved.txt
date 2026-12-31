@@ -191,6 +191,10 @@ type class RunesHela.RunesHelaJsonWriter : System.Object []
   method RunesHela.RunesHelaJsonWriter Value(System.String)
 type class RunesHela.RunesHelaMcpInstaller : System.Object []
   method Int32 Install(System.String, System.String, System.String, Boolean, Boolean)
+type class RunesHela.RunesHelaMcpNotifications : System.Object []
+  method Void NotifyPromptsListChanged()
+  method Void NotifyResourcesListChanged()
+  method Void NotifyToolsListChanged()
 type class RunesHela.RunesHelaMcpServer : System.Object []
   field System.String LatestProtocolVersion
   method Int32 Run(System.String, System.String, System.String, System.IO.TextReader, System.IO.TextWriter, System.Func`2[System.String[],System.Int32])

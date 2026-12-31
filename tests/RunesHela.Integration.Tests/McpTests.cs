@@ -78,6 +78,97 @@ public sealed class McpTests
     }
 
     [Fact]
+    public async Task LoggingNotificationsRequireSetLevel()
+    {
+        var withoutLevel = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"greet","arguments":{}}}""");
+
+        Assert.DoesNotContain(
+            ParseMessages(withoutLevel),
+            static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/message");
+
+        var withLevel = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"logging/setLevel","params":{"level":"info"}}""",
+            """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"greet","arguments":{}}}""");
+
+        var logs = ParseMessages(withLevel)
+            .Where(static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/message")
+            .ToArray();
+
+        Assert.Equal(2, logs.Length);
+
+        foreach (var log in logs)
+        {
+            var parameters = log.GetProperty("params");
+            Assert.Equal("info", parameters.GetProperty("level").GetString());
+            Assert.Equal("runeshela", parameters.GetProperty("logger").GetString());
+        }
+
+        Assert.Contains(
+            logs,
+            static log => log.GetProperty("params").GetProperty("data").GetString()!.Contains("tools/call greet started"));
+        Assert.Contains(
+            logs,
+            static log => log.GetProperty("params").GetProperty("data").GetString()!.Contains("tools/call greet completed with exit code 0"));
+
+        var invalid = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"logging/setLevel","params":{"level":"bogus"}}""");
+
+        Assert.Equal(-32602, ParseResponses(invalid)["1"].GetProperty("error").GetProperty("code").GetInt32());
+    }
+
+    [Fact]
+    public async Task ProgressNotificationsFollowProgressToken()
+    {
+        var lines = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada"},"_meta":{"progressToken":"tok-1"}}}""");
+
+        var progress = ParseMessages(lines)
+            .Where(static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/progress")
+            .ToArray();
+
+        Assert.Equal(2, progress.Length);
+        Assert.Equal("tok-1", progress[0].GetProperty("params").GetProperty("progressToken").GetString());
+        Assert.Equal(0, progress[0].GetProperty("params").GetProperty("progress").GetInt32());
+        Assert.Equal(1, progress[0].GetProperty("params").GetProperty("total").GetInt32());
+        Assert.Contains("started greet", progress[0].GetProperty("params").GetProperty("message").GetString());
+        Assert.Equal("tok-1", progress[1].GetProperty("params").GetProperty("progressToken").GetString());
+        Assert.Equal(1, progress[1].GetProperty("params").GetProperty("progress").GetInt32());
+        Assert.Equal(1, progress[1].GetProperty("params").GetProperty("total").GetInt32());
+        Assert.Contains("completed greet with exit code 0", progress[1].GetProperty("params").GetProperty("message").GetString());
+
+        var withoutToken = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada"}}}""");
+
+        Assert.DoesNotContain(
+            ParseMessages(withoutToken),
+            static message => message.TryGetProperty("method", out var method)
+                && method.GetString() == "notifications/progress");
+    }
+
+    [Fact]
+    public async Task ListChangedNotificationsBroadcastToStdio()
+    {
+        var lines = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"notify","arguments":{}}}""");
+
+        var methods = ParseMessages(lines)
+            .Where(static message => message.TryGetProperty("method", out _))
+            .Select(static message => message.GetProperty("method").GetString())
+            .ToArray();
+
+        Assert.Contains("notifications/tools/list_changed", methods);
+        Assert.Contains("notifications/resources/list_changed", methods);
+        Assert.Contains("notifications/prompts/list_changed", methods);
+
+        var response = ParseResponses(lines)["1"];
+        Assert.False(response.GetProperty("result").GetProperty("isError").GetBoolean());
+    }
+
+    [Fact]
     public async Task ToolsListIncludesOutputSchemaAndAnnotations()
     {
         var lines = await RunMcpAsync("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""");
@@ -354,6 +445,19 @@ public sealed class McpTests
 
         Assert.Equal(0, result.ExitCode);
         return result.NormalizedOut.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private static List<JsonElement> ParseMessages(string[] lines)
+    {
+        var messages = new List<JsonElement>();
+
+        foreach (var line in lines)
+        {
+            using var document = JsonDocument.Parse(line);
+            messages.Add(document.RootElement.Clone());
+        }
+
+        return messages;
     }
 
     private static Dictionary<string, JsonElement> ParseResponses(string[] lines)

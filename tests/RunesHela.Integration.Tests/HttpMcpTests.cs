@@ -202,6 +202,99 @@ public sealed class HttpMcpTests
     }
 
     [Fact]
+    public async Task HttpNotificationsFlowToSseStream()
+    {
+        var (cts, serverTask, client, url) = await StartServerAsync();
+
+        try
+        {
+            using var initResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""");
+            var sessionId = Assert.Single(initResponse.Headers.GetValues("Mcp-Session-Id"));
+
+            using var sseRequest = new HttpRequestMessage(HttpMethod.Get, url);
+            sseRequest.Headers.TryAddWithoutValidation("Accept", "text/event-stream");
+            sseRequest.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+            using var sseResponse = await client.SendAsync(sseRequest, HttpCompletionOption.ResponseHeadersRead);
+            Assert.Equal(HttpStatusCode.OK, sseResponse.StatusCode);
+
+            await using var stream = await sseResponse.Content.ReadAsStreamAsync();
+            using var reader = new StreamReader(stream);
+
+            using var setLevel = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":2,"method":"logging/setLevel","params":{"level":"info"}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, setLevel.StatusCode);
+
+            using var callResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada"},"_meta":{"progressToken":"p1"}}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, callResponse.StatusCode);
+
+            var timeout = TimeSpan.FromSeconds(5);
+            var notifications = new List<JsonElement>();
+
+            for (var i = 0; i < 4; i++)
+            {
+                using var document = JsonDocument.Parse(await ReadSseDataLineAsync(reader, timeout));
+                notifications.Add(document.RootElement.Clone());
+            }
+
+            var progress = notifications
+                .Where(static message => message.TryGetProperty("method", out var method)
+                    && method.GetString() == "notifications/progress")
+                .ToArray();
+            var logs = notifications
+                .Where(static message => message.TryGetProperty("method", out var method)
+                    && method.GetString() == "notifications/message")
+                .ToArray();
+
+            Assert.Equal(2, progress.Length);
+            Assert.Equal(0, progress[0].GetProperty("params").GetProperty("progress").GetInt32());
+            Assert.Equal(1, progress[1].GetProperty("params").GetProperty("progress").GetInt32());
+            Assert.Equal("p1", progress[0].GetProperty("params").GetProperty("progressToken").GetString());
+            Assert.Equal(2, logs.Length);
+            Assert.Contains(
+                logs,
+                static log => log.GetProperty("params").GetProperty("data").GetString()!.Contains("tools/call greet started"));
+
+            using var notifyResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"notify","arguments":{}}}""",
+                sessionId: sessionId);
+            Assert.Equal(HttpStatusCode.OK, notifyResponse.StatusCode);
+
+            var listChanged = new List<string>();
+
+            for (var attempt = 0; attempt < 6 && listChanged.Count < 3; attempt++)
+            {
+                using var document = JsonDocument.Parse(await ReadSseDataLineAsync(reader, timeout));
+
+                if (document.RootElement.TryGetProperty("method", out var method) &&
+                    method.GetString()!.EndsWith("/list_changed", StringComparison.Ordinal))
+                {
+                    listChanged.Add(method.GetString()!);
+                }
+            }
+
+            Assert.Contains("notifications/tools/list_changed", listChanged);
+            Assert.Contains("notifications/resources/list_changed", listChanged);
+            Assert.Contains("notifications/prompts/list_changed", listChanged);
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
     public async Task HttpValidatesOriginHeadersAndMethods()
     {
         var (cts, serverTask, client, url) = await StartServerAsync();
@@ -678,6 +771,24 @@ public sealed class HttpMcpTests
         var text = await response.Content.ReadAsStringAsync();
         using var document = JsonDocument.Parse(text);
         return document.RootElement.Clone();
+    }
+
+    private static async Task<string> ReadSseDataLineAsync(StreamReader reader, TimeSpan timeout)
+    {
+        while (true)
+        {
+            var line = await reader.ReadLineAsync().WaitAsync(timeout);
+
+            if (line is null)
+            {
+                throw new Xunit.Sdk.XunitException("The SSE stream ended unexpectedly.");
+            }
+
+            if (line.StartsWith("data: ", StringComparison.Ordinal))
+            {
+                return line.Substring(6);
+            }
+        }
     }
 
     private static string ReadSseData(string body)

@@ -354,6 +354,17 @@ public sealed class NestedCommand
     }
 }
 
+[Command("notify", Description = "Broadcasts MCP list-changed notifications.")]
+public sealed class NotifyCommand
+{
+    public void Run()
+    {
+        RunesHelaMcpNotifications.NotifyToolsListChanged();
+        RunesHelaMcpNotifications.NotifyResourcesListChanged();
+        RunesHelaMcpNotifications.NotifyPromptsListChanged();
+    }
+}
+
 [Command("traced", Description = "Writes a verbose diagnostic.")]
 public sealed class TracedCommand
 {

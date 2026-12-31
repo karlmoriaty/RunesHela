@@ -100,12 +100,20 @@ internal static class RunesHelaMcpHttpServer
 
         using var consoleScope = RunesHelaMcpServer.ConsoleCaptureScope.Install();
 
+        Action<string> listChangedHandler = method =>
+        {
+            _ = state.BroadcastAllAsync(RunesHelaMcpServer.BuildListChangedNotification(method));
+        };
+        RunesHelaMcpNotifications.ListChanged += listChangedHandler;
+
         try
         {
             await AcceptLoopAsync(listener, state, linked.Token).ConfigureAwait(false);
         }
         finally
         {
+            RunesHelaMcpNotifications.ListChanged -= listChangedHandler;
+
             try
             {
                 listener.Stop();
@@ -574,9 +582,38 @@ internal static class RunesHelaMcpHttpServer
                     cancellationToken).ConfigureAwait(false);
                 return;
 
+            case "logging/setLevel":
+            {
+                if (!RunesHelaMcpServer.TryGetLogLevel(root, out var level, out var levelError))
+                {
+                    await WriteRpcErrorAsync(
+                        stream,
+                        id,
+                        -32602,
+                        levelError!,
+                        preferSse,
+                        cancellationToken).ConfigureAwait(false);
+                    return;
+                }
+
+                state.SetLogLevel(sessionId, level);
+                await WriteRpcAsync(
+                    stream,
+                    RunesHelaMcpServer.Result(id, "{}"),
+                    null,
+                    preferSse,
+                    cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             case "tools/call":
             {
-                if (!RunesHelaMcpServer.TryGetToolCall(root, state.Tools, out var args, out var error))
+                if (!RunesHelaMcpServer.TryGetToolCall(
+                        root,
+                        state.Tools,
+                        out var toolName,
+                        out var args,
+                        out var error))
                 {
                     await WriteRpcErrorAsync(
                         stream,
@@ -591,41 +628,94 @@ internal static class RunesHelaMcpHttpServer
                 var pendingKey = BuildPendingKey(sessionId, RunesHelaMcpServer.Id(id));
                 using var requestCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 state.RegisterPending(pendingKey, requestCts);
+                var progressToken = RunesHelaMcpServer.TryGetProgressToken(root, out var token) ? token : null;
+                SseConnection? sseConnection = null;
 
                 if (preferSse)
                 {
                     await WriteSseStartAsync(stream, null, keepAlive: false, cancellationToken).ConfigureAwait(false);
-                    await WriteSseChunkAsync(stream, ": accepted\n\n", cancellationToken).ConfigureAwait(false);
+                    sseConnection = new SseConnection(stream);
+                    await sseConnection.SendCommentAsync("accepted").ConfigureAwait(false);
+                    state.RegisterSseConnection(sessionId, sseConnection);
                 }
 
                 try
                 {
+                    if (progressToken is not null)
+                    {
+                        await state.BroadcastAsync(
+                            sessionId,
+                            RunesHelaMcpServer.BuildProgressNotification(progressToken, 0, "started " + toolName))
+                            .ConfigureAwait(false);
+                    }
+
+                    var logLevel = state.GetLogLevel(sessionId);
+
+                    if (RunesHelaMcpServer.ShouldSendLog(logLevel, "info"))
+                    {
+                        await state.BroadcastAsync(
+                            sessionId,
+                            RunesHelaMcpServer.BuildLogNotification("info", "tools/call " + toolName + " started"))
+                            .ConfigureAwait(false);
+                    }
+
                     var (exitCode, stdout, stderr) =
                         await RunesHelaMcpServer.ExecuteAsync(state.Invoke, args, requestCts.Token).ConfigureAwait(false);
 
                     if (requestCts.Token.IsCancellationRequested)
                     {
-                        if (preferSse)
+                        if (sseConnection is not null)
                         {
-                            await EndSseAsync(stream).ConfigureAwait(false);
+                            await sseConnection.CloseAsync().ConfigureAwait(false);
                         }
                         else
                         {
-                            await WriteResponseAsync(stream, 202, "Accepted", null, string.Empty, null, cancellationToken)
-                                .ConfigureAwait(false);
+                            await WriteResponseAsync(
+                                stream,
+                                202,
+                                "Accepted",
+                                null,
+                                string.Empty,
+                                null,
+                                cancellationToken).ConfigureAwait(false);
                         }
 
                         return;
+                    }
+
+                    if (progressToken is not null)
+                    {
+                        await state.BroadcastAsync(
+                            sessionId,
+                            RunesHelaMcpServer.BuildProgressNotification(
+                                progressToken,
+                                1,
+                                "completed " + toolName + " with exit code "
+                                    + exitCode.ToString(CultureInfo.InvariantCulture)))
+                            .ConfigureAwait(false);
+                    }
+
+                    var completionLevel = exitCode == 0 ? "info" : "error";
+
+                    if (RunesHelaMcpServer.ShouldSendLog(logLevel, completionLevel))
+                    {
+                        await state.BroadcastAsync(
+                            sessionId,
+                            RunesHelaMcpServer.BuildLogNotification(
+                                completionLevel,
+                                "tools/call " + toolName + " completed with exit code "
+                                    + exitCode.ToString(CultureInfo.InvariantCulture)))
+                            .ConfigureAwait(false);
                     }
 
                     var response = RunesHelaMcpServer.Result(
                         id,
                         RunesHelaMcpServer.BuildToolResult(stdout, stderr, exitCode));
 
-                    if (preferSse)
+                    if (sseConnection is not null)
                     {
-                        await WriteSseEventAsync(stream, response, cancellationToken).ConfigureAwait(false);
-                        await EndSseAsync(stream).ConfigureAwait(false);
+                        await sseConnection.SendEventAsync(response).ConfigureAwait(false);
+                        await sseConnection.CloseAsync().ConfigureAwait(false);
                     }
                     else
                     {
@@ -634,6 +724,11 @@ internal static class RunesHelaMcpHttpServer
                 }
                 finally
                 {
+                    if (sseConnection is not null)
+                    {
+                        state.UnregisterSseConnection(sessionId, sseConnection);
+                    }
+
                     state.UnregisterPending(pendingKey, requestCts);
                 }
 
@@ -794,14 +889,20 @@ internal static class RunesHelaMcpHttpServer
         string? sessionId,
         CancellationToken cancellationToken)
     {
-        var streamCts = state.RegisterSseStream(sessionId);
+        await WriteSseStartAsync(stream, null, keepAlive: true, cancellationToken).ConfigureAwait(false);
+        var connection = new SseConnection(stream);
+
+        if (!await connection.SendCommentAsync("connected").ConfigureAwait(false))
+        {
+            await connection.CloseAsync().ConfigureAwait(false);
+            return;
+        }
+
+        var streamCts = state.RegisterSseStream(sessionId, connection);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, streamCts.Token);
 
         try
         {
-            await WriteSseStartAsync(stream, null, keepAlive: true, linked.Token).ConfigureAwait(false);
-            await WriteSseChunkAsync(stream, ": connected\n\n", linked.Token).ConfigureAwait(false);
-
             while (!linked.IsCancellationRequested)
             {
                 try
@@ -813,22 +914,16 @@ internal static class RunesHelaMcpHttpServer
                     break;
                 }
 
-                await WriteSseChunkAsync(stream, ": keep-alive\n\n", linked.Token).ConfigureAwait(false);
+                if (!await connection.SendCommentAsync("keep-alive").ConfigureAwait(false))
+                {
+                    break;
+                }
             }
-        }
-        catch (IOException)
-        {
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-        catch (OperationCanceledException)
-        {
         }
         finally
         {
-            await EndSseAsync(stream).ConfigureAwait(false);
-            state.UnregisterSseStream(sessionId, streamCts);
+            state.UnregisterSseStream(sessionId, streamCts, connection);
+            await connection.CloseAsync().ConfigureAwait(false);
         }
     }
 
@@ -1088,6 +1183,9 @@ internal static class RunesHelaMcpHttpServer
         private readonly List<Task> _connections = new();
         private readonly object _streamsLock = new();
         private readonly Dictionary<string, List<CancellationTokenSource>> _sseStreams = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<SseConnection>> _sseConnections = new(StringComparer.Ordinal);
+        private readonly object _logLevelsLock = new();
+        private readonly Dictionary<string, string> _logLevels = new(StringComparer.Ordinal);
 
         public HttpState(
             string appName,
@@ -1207,7 +1305,7 @@ internal static class RunesHelaMcpHttpServer
             CancelSseStreams(sessionId);
         }
 
-        public CancellationTokenSource RegisterSseStream(string? sessionId)
+        public CancellationTokenSource RegisterSseStream(string? sessionId, SseConnection connection)
         {
             var cts = new CancellationTokenSource();
             var key = sessionId ?? string.Empty;
@@ -1221,12 +1319,13 @@ internal static class RunesHelaMcpHttpServer
                 }
 
                 list.Add(cts);
+                RegisterConnectionLocked(key, connection);
             }
 
             return cts;
         }
 
-        public void UnregisterSseStream(string? sessionId, CancellationTokenSource cts)
+        public void UnregisterSseStream(string? sessionId, CancellationTokenSource cts, SseConnection connection)
         {
             var key = sessionId ?? string.Empty;
 
@@ -1241,9 +1340,112 @@ internal static class RunesHelaMcpHttpServer
                         _sseStreams.Remove(key);
                     }
                 }
+
+                UnregisterConnectionLocked(key, connection);
             }
 
             cts.Dispose();
+        }
+
+        public void RegisterSseConnection(string? sessionId, SseConnection connection)
+        {
+            var key = sessionId ?? string.Empty;
+
+            lock (_streamsLock)
+            {
+                RegisterConnectionLocked(key, connection);
+            }
+        }
+
+        public void UnregisterSseConnection(string? sessionId, SseConnection connection)
+        {
+            var key = sessionId ?? string.Empty;
+
+            lock (_streamsLock)
+            {
+                UnregisterConnectionLocked(key, connection);
+            }
+        }
+
+        public async Task BroadcastAsync(string? sessionId, string message)
+        {
+            var key = sessionId ?? string.Empty;
+            List<SseConnection> connections;
+
+            lock (_streamsLock)
+            {
+                if (!_sseConnections.TryGetValue(key, out var list))
+                {
+                    return;
+                }
+
+                connections = new List<SseConnection>(list);
+            }
+
+            foreach (var connection in connections)
+            {
+                await connection.SendEventAsync(message).ConfigureAwait(false);
+            }
+        }
+
+        public async Task BroadcastAllAsync(string message)
+        {
+            List<SseConnection> connections;
+
+            lock (_streamsLock)
+            {
+                connections = new List<SseConnection>();
+
+                foreach (var list in _sseConnections.Values)
+                {
+                    connections.AddRange(list);
+                }
+            }
+
+            foreach (var connection in connections)
+            {
+                await connection.SendEventAsync(message).ConfigureAwait(false);
+            }
+        }
+
+        public void SetLogLevel(string? sessionId, string level)
+        {
+            lock (_logLevelsLock)
+            {
+                _logLevels[sessionId ?? string.Empty] = level;
+            }
+        }
+
+        public string? GetLogLevel(string? sessionId)
+        {
+            lock (_logLevelsLock)
+            {
+                return _logLevels.TryGetValue(sessionId ?? string.Empty, out var level) ? level : null;
+            }
+        }
+
+        private void RegisterConnectionLocked(string key, SseConnection connection)
+        {
+            if (!_sseConnections.TryGetValue(key, out var list))
+            {
+                list = new List<SseConnection>();
+                _sseConnections[key] = list;
+            }
+
+            list.Add(connection);
+        }
+
+        private void UnregisterConnectionLocked(string key, SseConnection connection)
+        {
+            if (_sseConnections.TryGetValue(key, out var list))
+            {
+                list.Remove(connection);
+
+                if (list.Count == 0)
+                {
+                    _sseConnections.Remove(key);
+                }
+            }
         }
 
         public void CancelSseStreams(string? sessionId)
@@ -1367,6 +1569,81 @@ internal static class RunesHelaMcpHttpServer
                 }
                 catch (ObjectDisposedException)
                 {
+                }
+            }
+        }
+    }
+
+    private sealed class SseConnection
+    {
+        private readonly Stream _stream;
+        private readonly SemaphoreSlim _lock = new(1, 1);
+
+        public SseConnection(Stream stream)
+        {
+            _stream = stream;
+        }
+
+        public Task<bool> SendCommentAsync(string comment)
+        {
+            return SendChunkAsync(": " + comment + "\n\n");
+        }
+
+        public Task<bool> SendEventAsync(string message)
+        {
+            return SendChunkAsync("event: message\ndata: " + message + "\n\n");
+        }
+
+        public async Task CloseAsync()
+        {
+            var acquired = false;
+
+            try
+            {
+                await _lock.WaitAsync().ConfigureAwait(false);
+                acquired = true;
+                await EndSseAsync(_stream).ConfigureAwait(false);
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            finally
+            {
+                if (acquired)
+                {
+                    _lock.Release();
+                }
+            }
+        }
+
+        private async Task<bool> SendChunkAsync(string chunk)
+        {
+            var acquired = false;
+
+            try
+            {
+                await _lock.WaitAsync().ConfigureAwait(false);
+                acquired = true;
+                await WriteSseChunkAsync(_stream, chunk, CancellationToken.None).ConfigureAwait(false);
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (acquired)
+                {
+                    _lock.Release();
                 }
             }
         }

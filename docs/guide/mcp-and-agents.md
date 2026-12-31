@@ -57,9 +57,10 @@ never corrupts the protocol stream.
 {
   "protocolVersion": "2025-06-18",
   "capabilities": {
-    "tools": { "listChanged": false },
-    "resources": { "listChanged": false, "subscribe": false },
-    "prompts": { "listChanged": false }
+    "tools": { "listChanged": true },
+    "resources": { "listChanged": true, "subscribe": false },
+    "prompts": { "listChanged": true },
+    "logging": {}
   },
   "serverInfo": { "name": "mycli", "version": "1.2.0" }
 }
@@ -78,6 +79,7 @@ never corrupts the protocol stream.
 | `resources/read` | Returns `contents` for a `runeshela://` URI |
 | `prompts/list` | Lists one prompt per visible command |
 | `prompts/get` | Returns the instruction message for a prompt |
+| `logging/setLevel` | Sets the minimum log level for `notifications/message` |
 | `notifications/cancelled` | Cancels an in-flight `tools/call` by `requestId` |
 
 ```json
@@ -160,6 +162,61 @@ JSON-RPC error `-32602`.
   ]
 }
 ```
+
+## Server-initiated notifications
+
+The server sends three notification families and advertises the matching capabilities
+(`tools`/`resources`/`prompts` `listChanged: true`, plus `logging: {}`).
+
+### Logging
+
+- Clients opt in with `logging/setLevel`, for example
+  `{"jsonrpc":"2.0","id":7,"method":"logging/setLevel","params":{"level":"info"}}`.
+  Accepted levels (most to least severe): `emergency`, `alert`, `critical`, `error`,
+  `warning`, `notice`, `info`, `debug`. Invalid levels return `-32602`.
+- Logging is off until a level is set. The server logs tool-call lifecycle events through
+  `notifications/message` with `logger: "runeshela"`: `info` when a call starts, and `info`
+  on exit code `0` or `error` on a non-zero exit code when the call finishes. Messages below
+  the configured level are filtered out.
+- Over stdio the level is process-wide; over HTTP it is stored per session (or per
+  stateless connection when no `Mcp-Session-Id` is sent).
+
+```json
+{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info","logger":"runeshela","data":"tools/call greet started"}}
+```
+
+### Progress
+
+- Include `_meta.progressToken` (string or number) in a `tools/call` request to receive
+  progress notifications for that call:
+
+```json
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada"},"_meta":{"progressToken":"call-1"}}}
+```
+
+- The server emits `notifications/progress` with the token, `total: 1`, and messages
+  `started <tool>` (`progress: 0`) and `completed <tool> with exit code <n>`
+  (`progress: 1`). Calls without a token produce no progress notifications.
+- Over stdio notifications are written to standard output between JSON-RPC messages. Over
+  HTTP they are delivered on all open SSE streams for the session (including a `POST` SSE
+  response stream); in JSON mode with no open SSE stream they are dropped.
+
+### List changed
+
+Application code can announce that a catalogue changed:
+
+```csharp
+RunesHelaMcpNotifications.NotifyToolsListChanged();
+RunesHelaMcpNotifications.NotifyResourcesListChanged();
+RunesHelaMcpNotifications.NotifyPromptsListChanged();
+```
+
+Each call broadcasts `notifications/tools/list_changed`,
+`notifications/resources/list_changed`, or `notifications/prompts/list_changed`:
+
+- stdio: written immediately to standard output.
+- HTTP: broadcast to every open SSE stream across all sessions; if no stream is open the
+  notification is dropped and clients can re-list on demand.
 
 ## Streamable HTTP transport
 
@@ -279,10 +336,13 @@ a failure result instead of blocking on interactive input.
 
 ## Known limitations
 
-- Resources and prompts are read-only static snapshots without subscriptions or
-  `listChanged` notifications.
-- SSE streams carry priming/heartbeat comments and per-request responses; server-initiated
-  JSON-RPC notifications (logging, progress, list-changed) are not sent yet.
+- Resources and prompts are static snapshots; `subscribe` is not implemented, so
+  `list_changed` notifications must be triggered explicitly through
+  `RunesHelaMcpNotifications`.
+- Logging covers tool-call lifecycle events; custom application log messages are not exposed
+  yet. Progress is reported as a two-step start/completion pair.
+- HTTP notifications are delivered only over open SSE streams; JSON-only clients do not
+  receive unsolicited notifications.
 
 ## Related
 
