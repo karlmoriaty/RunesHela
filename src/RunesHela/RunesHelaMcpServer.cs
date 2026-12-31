@@ -163,6 +163,12 @@ public static class RunesHelaMcpServer
         }
 
         var context = new ServerContext(appName, version, output, tools, toolsElement, resources, invoke);
+
+        var prompts = new List<JsonValue>();
+        var promptIndex = new Dictionary<string, JsonValue>(StringComparer.Ordinal);
+        ParseManifestPrompts(manifest, prompts, promptIndex);
+        context.Prompts = prompts;
+        context.PromptIndex = promptIndex;
         var pendingLock = new object();
         var pending = new Dictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
         var tasks = new List<Task>();
@@ -245,7 +251,12 @@ public static class RunesHelaMcpServer
                 {
                     context.Write(Result(
                         id,
-                        BuildInitializeResult(context.AppName, context.Version, context.Resources, root)));
+                        BuildInitializeResult(
+                            context.AppName,
+                            context.Version,
+                            context.Resources,
+                            context.Prompts.Count > 0,
+                            root)));
                 }
 
                 return;
@@ -312,6 +323,22 @@ public static class RunesHelaMcpServer
                 if (id is not null)
                 {
                     context.Write(BuildResourceReadResponse(id, root, context.Resources));
+                }
+
+                return;
+
+            case "prompts/list":
+                if (id is not null)
+                {
+                    context.Write(Result(id, BuildPromptsListResult(context.Prompts)));
+                }
+
+                return;
+
+            case "prompts/get":
+                if (id is not null)
+                {
+                    context.Write(BuildPromptGetResponse(id, root, context.PromptIndex));
                 }
 
                 return;
@@ -442,6 +469,7 @@ public static class RunesHelaMcpServer
         string appName,
         string version,
         List<Resource> resources,
+        bool hasPrompts,
         JsonValue root)
     {
         var protocol = LatestProtocolVersion;
@@ -464,9 +492,138 @@ public static class RunesHelaMcpServer
             builder.Append(",\"resources\":{\"listChanged\":false,\"subscribe\":false}");
         }
 
+        if (hasPrompts)
+        {
+            builder.Append(",\"prompts\":{\"listChanged\":false}");
+        }
+
         builder.Append("},\"serverInfo\":{\"name\":").Append(Quote(appName));
         builder.Append(",\"version\":").Append(Quote(version)).Append("}}");
         return builder.ToString();
+    }
+
+    internal static void ParseManifestPrompts(
+        JsonValue manifest,
+        List<JsonValue> prompts,
+        Dictionary<string, JsonValue> promptIndex)
+    {
+        if (!manifest.TryGetProperty("prompts", out var manifestPrompts) || manifestPrompts.Kind != JsonKind.Array)
+        {
+            return;
+        }
+
+        foreach (var prompt in manifestPrompts.Items!)
+        {
+            if (prompt.Kind != JsonKind.Object ||
+                !prompt.TryGetProperty("name", out var name) ||
+                name.Kind != JsonKind.String)
+            {
+                continue;
+            }
+
+            prompts.Add(prompt);
+            promptIndex[name.Text] = prompt;
+        }
+    }
+
+    internal static string BuildPromptsListResult(List<JsonValue> prompts)
+    {
+        var builder = new StringBuilder("{\"prompts\":[");
+
+        for (var i = 0; i < prompts.Count; i++)
+        {
+            if (i > 0)
+            {
+                builder.Append(',');
+            }
+
+            var prompt = prompts[i];
+            builder.Append('{');
+
+            if (prompt.TryGetProperty("name", out var name) && name.Kind == JsonKind.String)
+            {
+                builder.Append("\"name\":").Append(Quote(name.Text));
+            }
+
+            if (prompt.TryGetProperty("title", out var title) && title.Kind == JsonKind.String)
+            {
+                builder.Append(",\"title\":").Append(Quote(title.Text));
+            }
+
+            if (prompt.TryGetProperty("description", out var description) && description.Kind == JsonKind.String)
+            {
+                builder.Append(",\"description\":").Append(Quote(description.Text));
+            }
+
+            if (prompt.TryGetProperty("arguments", out var arguments) && arguments.Kind == JsonKind.Array)
+            {
+                builder.Append(",\"arguments\":").Append(JsonWriter.ToJson(arguments));
+            }
+
+            builder.Append('}');
+        }
+
+        builder.Append("]}");
+        return builder.ToString();
+    }
+
+    internal static string BuildPromptGetResponse(
+        JsonValue id,
+        JsonValue root,
+        Dictionary<string, JsonValue> promptIndex)
+    {
+        if (!root.TryGetProperty("params", out var parameters) ||
+            parameters.Kind != JsonKind.Object ||
+            !parameters.TryGetProperty("name", out var nameElement) ||
+            nameElement.Kind != JsonKind.String)
+        {
+            return Error(id, -32602, "Missing prompt name.");
+        }
+
+        var name = nameElement.Text;
+
+        if (!promptIndex.TryGetValue(name, out var prompt))
+        {
+            return Error(id, -32602, "Unknown prompt '" + name + "'.");
+        }
+
+        var message = string.Empty;
+
+        if (prompt.TryGetProperty("x-runeshela-message", out var messageElement) &&
+            messageElement.Kind == JsonKind.String)
+        {
+            message = messageElement.Text;
+        }
+
+        var description = string.Empty;
+
+        if (prompt.TryGetProperty("description", out var descriptionElement) &&
+            descriptionElement.Kind == JsonKind.String)
+        {
+            description = descriptionElement.Text;
+        }
+
+        if (parameters.TryGetProperty("arguments", out var arguments) && arguments.Kind == JsonKind.Object)
+        {
+            foreach (var argument in arguments.Properties!)
+            {
+                if (argument.Value.Kind != JsonKind.String)
+                {
+                    return Error(id, -32602, "Prompt argument '" + argument.Key + "' must be a string.");
+                }
+
+                if (string.Equals(argument.Key, "request", StringComparison.Ordinal) &&
+                    argument.Value.Text.Length > 0)
+                {
+                    message += "\n\nUser request: " + argument.Value.Text;
+                }
+            }
+        }
+
+        var result = "{\"description\":" + Quote(description)
+            + ",\"messages\":[{\"role\":\"user\",\"content\":{\"type\":\"text\",\"text\":"
+            + Quote(message) + "}}]}";
+        return Result(id, result);
     }
 
     internal static bool IsSupportedProtocolVersion(string version)
@@ -938,6 +1095,10 @@ public static class RunesHelaMcpServer
         public List<Resource> Resources { get; }
 
         public Func<string[], CancellationToken, ValueTask<int>> Invoke { get; }
+
+        public List<JsonValue> Prompts { get; set; } = new();
+
+        public Dictionary<string, JsonValue> PromptIndex { get; set; } = new(StringComparer.Ordinal);
 
         public void Write(string message)
         {

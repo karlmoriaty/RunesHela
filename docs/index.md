@@ -10,7 +10,7 @@ dependencies, and the hot path is allocation-free.
 [![NuGet](https://img.shields.io/nuget/v/RunesHela.svg)](https://www.nuget.org/packages/RunesHela)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/karlmoriaty/RunesHela/blob/main/LICENSE)
 
-**Status:** v1.0.1 published on NuGet.org and GitHub Releases; v1.3.0 is the current version in `main`.
+**Status:** v1.0.1 published on NuGet.org and GitHub Releases; v1.4.0 is the current version in `main`.
 
 ---
 
@@ -97,7 +97,7 @@ app mcp --manifest
 | JSON Schema | `app schema` | Configuration schema (JSON Schema 2020-12) |
 | Completions | `app completion bash\|zsh\|fish\|pwsh` | Static completion scripts; hidden `__complete` for dynamic candidates |
 | Documentation | `app docs`, `app man` | Markdown and roff generated from the model |
-| MCP | `app mcp --manifest`, `app mcp --stdio`, `app mcp --http`, `app mcp --install` | Tool manifest, JSON-RPC stdio and Streamable HTTP servers (negotiation, sessions, concurrent tools, cancellation, resources), and client installation |
+| MCP | `app mcp --manifest`, `app mcp --stdio`, `app mcp --http`, `app mcp --install` | Tool manifest, JSON-RPC stdio and Streamable HTTP servers (negotiation, sessions, concurrent tools, cancellation, resources, prompts), and client installation |
 
 ---
 

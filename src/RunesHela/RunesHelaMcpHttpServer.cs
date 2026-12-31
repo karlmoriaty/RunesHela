@@ -64,6 +64,7 @@ internal static class RunesHelaMcpHttpServer
         }
 
         var state = new HttpState(appName, version, invoke, tools, toolsElement, resources);
+        RunesHelaMcpServer.ParseManifestPrompts(manifest, state.Prompts, state.PromptIndex);
         var listener = new TcpListener(address, port);
 
         try
@@ -490,7 +491,12 @@ internal static class RunesHelaMcpHttpServer
         {
             case "initialize":
             {
-                var result = RunesHelaMcpServer.BuildInitializeResult(state.AppName, state.Version, state.Resources, root);
+                var result = RunesHelaMcpServer.BuildInitializeResult(
+                    state.AppName,
+                    state.Version,
+                    state.Resources,
+                    state.Prompts.Count > 0,
+                    root);
                 var newSessionId = Guid.NewGuid().ToString("N");
                 state.AddSession(newSessionId);
                 var extra = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -530,6 +536,22 @@ internal static class RunesHelaMcpHttpServer
                 await WriteJsonAsync(
                     stream,
                     RunesHelaMcpServer.BuildResourceReadResponse(id, root, state.Resources),
+                    null,
+                    cancellationToken).ConfigureAwait(false);
+                return;
+
+            case "prompts/list":
+                await WriteJsonAsync(
+                    stream,
+                    RunesHelaMcpServer.Result(id, RunesHelaMcpServer.BuildPromptsListResult(state.Prompts)),
+                    null,
+                    cancellationToken).ConfigureAwait(false);
+                return;
+
+            case "prompts/get":
+                await WriteJsonAsync(
+                    stream,
+                    RunesHelaMcpServer.BuildPromptGetResponse(id, root, state.PromptIndex),
                     null,
                     cancellationToken).ConfigureAwait(false);
                 return;
@@ -899,6 +921,10 @@ internal static class RunesHelaMcpHttpServer
         public JsonValue ToolsElement { get; }
 
         public List<RunesHelaMcpServer.Resource> Resources { get; }
+
+        public List<JsonValue> Prompts { get; } = new();
+
+        public Dictionary<string, JsonValue> PromptIndex { get; } = new(StringComparer.Ordinal);
 
         public void Track(Task task)
         {

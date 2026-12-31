@@ -58,7 +58,8 @@ never corrupts the protocol stream.
   "protocolVersion": "2025-06-18",
   "capabilities": {
     "tools": { "listChanged": false },
-    "resources": { "listChanged": false, "subscribe": false }
+    "resources": { "listChanged": false, "subscribe": false },
+    "prompts": { "listChanged": false }
   },
   "serverInfo": { "name": "mycli", "version": "1.2.0" }
 }
@@ -75,6 +76,8 @@ never corrupts the protocol stream.
 | `tools/call` | Runs a command and returns `content`, `isError`, and `structuredContent.exitCode` |
 | `resources/list` | Lists the generated resources below |
 | `resources/read` | Returns `contents` for a `runeshela://` URI |
+| `prompts/list` | Lists one prompt per visible command |
+| `prompts/get` | Returns the instruction message for a prompt |
 | `notifications/cancelled` | Cancels an in-flight `tools/call` by `requestId` |
 
 ```json
@@ -110,6 +113,52 @@ model without calling a command:
 
 ```json
 {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":3,"reason":"user cancelled"}}
+```
+
+## Prompts
+
+Every visible command is also exposed as an MCP prompt. Prompt names use underscores for
+nested paths (`parent_child_leaf`), matching tool names. Each prompt has one optional
+`request` argument that describes what the user wants to do.
+
+```json
+{"jsonrpc":"2.0","id":10,"method":"prompts/list"}
+{"jsonrpc":"2.0","id":11,"method":"prompts/get","params":{"name":"greet","arguments":{"request":"say hello twice"}}}
+```
+
+`prompts/list` returns standard prompt descriptors:
+
+```json
+{
+  "prompts": [
+    {
+      "name": "greet",
+      "title": "greet",
+      "description": "Greets a person.",
+      "arguments": [
+        { "name": "request", "description": "What you want the command to do.", "required": false }
+      ]
+    }
+  ]
+}
+```
+
+`prompts/get` returns a single user message whose text is generated from the same command
+model as `--help`: the `Use the ... command` preface, the complete help text, and a closing
+instruction to call the matching MCP tool. When `request` is supplied, a `User request: ...`
+line is appended. Unknown prompt names, missing names, and non-string arguments return
+JSON-RPC error `-32602`.
+
+```json
+{
+  "description": "Greets a person.",
+  "messages": [
+    {
+      "role": "user",
+      "content": { "type": "text", "text": "Use the `mycli greet` command.\n\nUsage: ..." }
+    }
+  ]
+}
 ```
 
 ## Streamable HTTP transport
@@ -203,7 +252,8 @@ a failure result instead of blocking on interactive input.
 
 ## Known limitations
 
-- Prompts are not exposed yet; resources are read-only snapshots without subscriptions.
+- Resources and prompts are read-only static snapshots without subscriptions or
+  `listChanged` notifications.
 - The HTTP transport does not offer a `GET` server-sent events stream or server-initiated
   notifications; responses are JSON.
 

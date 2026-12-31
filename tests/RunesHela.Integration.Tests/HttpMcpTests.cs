@@ -33,6 +33,7 @@ public sealed class HttpMcpTests
             Assert.Equal("2024-11-05", init.GetProperty("result").GetProperty("protocolVersion").GetString());
             Assert.True(init.GetProperty("result").GetProperty("capabilities").TryGetProperty("tools", out _));
             Assert.True(init.GetProperty("result").GetProperty("capabilities").TryGetProperty("resources", out _));
+            Assert.True(init.GetProperty("result").GetProperty("capabilities").TryGetProperty("prompts", out _));
 
             using var latestResponse = await PostAsync(
                 client,
@@ -145,6 +146,54 @@ public sealed class HttpMcpTests
             Assert.Equal(HttpStatusCode.OK, chunked.StatusCode);
             var chunkedBody = await ReadJsonAsync(chunked);
             Assert.Equal(5, chunkedBody.GetProperty("id").GetInt32());
+        }
+        finally
+        {
+            await StopServerAsync(cts, serverTask, client);
+        }
+    }
+
+    [Fact]
+    public async Task HttpPromptsListAndGet()
+    {
+        var (cts, serverTask, client, url) = await StartServerAsync();
+
+        try
+        {
+            using var listResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":1,"method":"prompts/list"}""");
+
+            Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+            var list = await ReadJsonAsync(listResponse);
+            Assert.Contains(
+                list.GetProperty("result").GetProperty("prompts").EnumerateArray(),
+                static prompt => prompt.GetProperty("name").GetString() == "greet");
+
+            using var getResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":2,"method":"prompts/get","params":{"name":"greet","arguments":{"request":"say hi"}}}""");
+
+            Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+            var get = await ReadJsonAsync(getResponse);
+            var text = get.GetProperty("result")
+                .GetProperty("messages")[0]
+                .GetProperty("content")
+                .GetProperty("text")
+                .GetString()!;
+
+            Assert.Contains("Usage: RunesHela.Integration.Tests greet", text);
+            Assert.Contains("User request: say hi", text);
+
+            using var unknownResponse = await PostAsync(
+                client,
+                url,
+                """{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{"name":"nope"}}""");
+
+            var unknown = await ReadJsonAsync(unknownResponse);
+            Assert.Equal(-32602, unknown.GetProperty("error").GetProperty("code").GetInt32());
         }
         finally
         {

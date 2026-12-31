@@ -25,6 +25,56 @@ public sealed class McpTests
         var capabilities = responses["1"].GetProperty("result").GetProperty("capabilities");
         Assert.True(capabilities.TryGetProperty("tools", out _));
         Assert.True(capabilities.TryGetProperty("resources", out _));
+        Assert.True(capabilities.TryGetProperty("prompts", out _));
+    }
+
+    [Fact]
+    public async Task PromptsExposeCommandHelpAndAcceptRequestArgument()
+    {
+        var lines = await RunMcpAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"prompts/list"}""",
+            """{"jsonrpc":"2.0","id":2,"method":"prompts/get","params":{"name":"greet","arguments":{"request":"say hello twice"}}}""",
+            """{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{"name":"greet"}}""",
+            """{"jsonrpc":"2.0","id":4,"method":"prompts/get","params":{"name":"nope"}}""",
+            """{"jsonrpc":"2.0","id":5,"method":"prompts/get","params":{"name":"greet","arguments":{"request":1}}}""",
+            """{"jsonrpc":"2.0","id":6,"method":"prompts/get","params":{}}""");
+
+        Assert.Equal(6, lines.Length);
+
+        var responses = ParseResponses(lines);
+        var prompts = responses["1"].GetProperty("result").GetProperty("prompts").EnumerateArray().ToArray();
+        var greet = prompts.First(static prompt => prompt.GetProperty("name").GetString() == "greet");
+
+        Assert.Equal("greet", greet.GetProperty("title").GetString());
+        Assert.Equal("Greets a person.", greet.GetProperty("description").GetString());
+
+        var argument = greet.GetProperty("arguments")[0];
+        Assert.Equal("request", argument.GetProperty("name").GetString());
+        Assert.False(argument.GetProperty("required").GetBoolean());
+
+        var withRequest = responses["2"].GetProperty("result");
+        Assert.Equal("Greets a person.", withRequest.GetProperty("description").GetString());
+
+        var message = withRequest.GetProperty("messages")[0];
+        Assert.Equal("user", message.GetProperty("role").GetString());
+        Assert.Equal("text", message.GetProperty("content").GetProperty("type").GetString());
+
+        var text = message.GetProperty("content").GetProperty("text").GetString()!;
+        Assert.Contains("Usage: RunesHela.Integration.Tests greet", text);
+        Assert.Contains("When ready, call the `greet` MCP tool", text);
+        Assert.Contains("User request: say hello twice", text);
+
+        var withoutRequest = responses["3"]
+            .GetProperty("result")
+            .GetProperty("messages")[0]
+            .GetProperty("content")
+            .GetProperty("text")
+            .GetString()!;
+        Assert.DoesNotContain("User request:", withoutRequest);
+
+        Assert.Equal(-32602, responses["4"].GetProperty("error").GetProperty("code").GetInt32());
+        Assert.Equal(-32602, responses["5"].GetProperty("error").GetProperty("code").GetInt32());
+        Assert.Equal(-32602, responses["6"].GetProperty("error").GetProperty("code").GetInt32());
     }
 
     [Fact]

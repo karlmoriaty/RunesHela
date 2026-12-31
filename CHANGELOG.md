@@ -4,6 +4,21 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-31
+
+### Added
+
+- MCP prompts: every visible command is exposed as a prompt in the generated manifest
+  (`prompts` array), named by its path with underscores, with a title, description, and an
+  optional `request` argument.
+- `prompts/list` and `prompts/get` on both the stdio and Streamable HTTP transports, with a
+  `prompts` capability advertised during initialization.
+- Prompt messages are generated from the same command model as `--help` and end with an
+  instruction to call the matching MCP tool; a supplied `request` argument appends a
+  `User request: ...` line. Unknown prompts, missing names, and non-string arguments return
+  JSON-RPC `-32602`.
+- Integration tests for prompts over stdio and HTTP, and updated generated snapshots.
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

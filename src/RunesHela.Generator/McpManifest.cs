@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace RunesHela.Generator;
 
@@ -25,8 +26,64 @@ internal static class McpManifest
         }
 
         builder.EndArray();
+        builder.Name("prompts").StartArray();
+
+        foreach (var node in CompletionData.Flatten(roots))
+        {
+            if (node.Model.IsHidden)
+            {
+                continue;
+            }
+
+            AppendPrompt(builder, appName, node);
+        }
+
+        builder.EndArray();
         builder.EndObject();
         return builder.ToString();
+    }
+
+    private static void AppendPrompt(JsonBuilder builder, string appName, CommandNode node)
+    {
+        var model = node.Model;
+        var name = node.Path.Replace(' ', '_');
+        var description = model.Description.Length == 0
+            ? "Use the '" + node.Path + "' command."
+            : model.Description;
+
+        var message = new StringBuilder();
+        message.Append("Use the `").Append(appName).Append(' ').Append(node.Path).Append("` command.\n\n");
+        message.Append(HelpText.Build(appName, node, node.Children, isRoot: false));
+        message.Append("\n\n");
+
+        if (model.HandlerName is not null)
+        {
+            message.Append("When ready, call the `").Append(name)
+                .Append("` MCP tool with the matching arguments.");
+        }
+        else if (node.Children.Count > 0)
+        {
+            message.Append("When ready, choose one of the subcommands above.");
+        }
+        else
+        {
+            message.Append("Use the arguments and options above when invoking this command.");
+        }
+
+        builder.StartObject();
+        builder.Name("name").Value(name);
+        builder.Name("title").Value(node.Path);
+        builder.Name("description").Value(description);
+        builder.Name("arguments").StartArray();
+        builder.StartObject();
+        builder.Name("name").Value("request");
+        builder.Name("description").Value("What you want the command to do.");
+        builder.Name("required").Value(false);
+        builder.EndObject();
+        builder.EndArray();
+        builder.Name("x-runeshela-path").Value(node.Path);
+        builder.Name("x-runeshela-message").Value(message.ToString());
+        builder.EndObject();
     }
 
     private static void AppendTool(JsonBuilder builder, CommandNode node)
