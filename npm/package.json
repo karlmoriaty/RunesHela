@@ -1,0 +1,39 @@
+{
+  "name": "runeshela",
+  "version": "2.1.0",
+  "description": "RunesHela — compile-time CLI framework for .NET: one declaration generates parsing, binding, help, completion, man pages, JSON Schema, and MCP tools.",
+  "license": "Apache-2.0",
+  "author": "karlmoriaty",
+  "homepage": "https://github.com/karlmoriaty/RunesHela",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karlmoriaty/RunesHela.git"
+  },
+  "bugs": {
+    "url": "https://github.com/karlmoriaty/RunesHela/issues"
+  },
+  "keywords": [
+    "runeshela",
+    "cli",
+    "dotnet",
+    "csharp",
+    "source-generator",
+    "native-aot",
+    "mcp",
+    "model-context-protocol",
+    "command-line"
+  ],
+  "bin": {
+    "runeshela": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "scripts": {
+    "test": "node cli.js --version"
+  }
+}
